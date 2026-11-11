@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,6 +19,7 @@ namespace BiologyVR.V2
         [Tooltip("The fourth wrist gauge shows temperature instead of oxygen (infection chapters).")]
         public bool showTemperature;
 
+        RectTransform subtitleRect;
         RectTransform visor; Text objective, objectiveTag, prompt, subtitle, speaker, toast, title, subtitleTitle, compassLabel;
         Image objectivePanel, subtitlePanel, compassArrow; CanvasGroup objectiveGroup, subtitleGroup, toastGroup, titleGroup, promptGroup, compassGroup;
         RectTransform wrist; CanvasGroup wristGroup; Text knowledgeText, samplesText, wristTitle;
@@ -34,6 +36,10 @@ namespace BiologyVR.V2
         // ---- comm screen: the professor's waist-up hologram pops up here while he speaks ----
         public Transform CommDock { get; private set; }
         public float CommPanelHeight { get; private set; } = 0.42f;
+        /// <summary>Battle layouts: the professor's comm screen shrinks and moves further to the side (out of the line of fire).</summary>
+        public bool CommCompact { get; set; }
+        public float CommScale { get; private set; } = 1f;
+        float commCompactK;
         /// <summary>Written by the professor every frame (0 hidden … 1 fully materialised).</summary>
         public float CommAlpha { get; set; }
         [Header("Comm screen")]
@@ -79,7 +85,7 @@ namespace BiologyVR.V2
             Bvr2Ui.Fit(prompt, 20, 32);
 
             var sub = Bvr2Ui.Rect(canvas, "Subtitle", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            Bvr2Ui.Place(sub, new Vector2(0.5f, 0.5f), new Vector2(1080, 184), new Vector2(0, -300));
+            Bvr2Ui.Place(sub, new Vector2(0.5f, 0.5f), new Vector2(1080, 184), new Vector2(0, -300)); subtitleRect = sub;
             subtitleGroup = sub.gameObject.AddComponent<CanvasGroup>(); subtitleGroup.alpha = 0;
             subtitlePanel = Bvr2Ui.Panel(sub, Bvr2Style.Panel, "Back");
             speaker = Bvr2Ui.Label(sub, "ПРОФЕССОР", 24, Bvr2Style.Ally, TextAnchor.UpperLeft, FontStyle.Bold, "Speaker");
@@ -178,6 +184,16 @@ namespace BiologyVR.V2
         void UpdateComm(float dt)
         {
             if (!commCanvas) return;
+            commCompactK = Mathf.MoveTowards(commCompactK, CommCompact ? 1f : 0f, dt * 2.5f);
+            if (CommDock)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, commCompactK);
+                Vector2 ang = Vector2.Lerp(commAngles, new Vector2(commAngles.x - 9f, commAngles.y + 13f), k);
+                Vector3 dir = Quaternion.Euler(-ang.y, ang.x, 0) * Vector3.forward;
+                CommScale = Mathf.Lerp(1f, 0.62f, k);
+                CommDock.localPosition = dir * commDistance; CommDock.localRotation = Quaternion.LookRotation(dir, Vector3.up);
+                CommDock.localScale = Vector3.one * CommScale;
+            }
             float a = Mathf.Clamp01(CommAlpha);
             if (a > 0.01f && commShown <= 0.01f) commGlitch = 0.28f; // incoming call: a short glitch
             commShown = a; commGroup.alpha = Mathf.Clamp01(a * 1.6f);
@@ -214,25 +230,35 @@ namespace BiologyVR.V2
         public string LastToast { get; private set; } = "";
         public string LastLine { get; private set; } = "";
 
-        public void SetObjective(string text) { Objective = text ?? ""; if (!objective) return; objective.text = Objective; objectiveGroup.alpha = string.IsNullOrEmpty(Objective) ? 0 : 1; }
-        public void SetPrompt(string text) { Prompt = text ?? ""; if (!prompt) return; prompt.text = Prompt; promptGroup.alpha = string.IsNullOrEmpty(Prompt) ? 0 : 1; }
+        /// <summary>Every text the player is shown, in order (tests look for repeats and duplicates).</summary>
+        public static readonly List<string> Journal = new List<string>();
+        static void J(string kind, string text) { if (Journal.Count < 4000 && !string.IsNullOrEmpty(text)) Journal.Add($"{Time.time:F1}|{kind}|{text}"); }
+
+        public void SetObjective(string text) { if ((text ?? "") != Objective) J("OBJ", text); Objective = text ?? ""; if (!objective) return; objective.text = Objective; objectiveGroup.alpha = string.IsNullOrEmpty(Objective) ? 0 : 1; }
+        public void SetPrompt(string text) { if ((text ?? "") != Prompt) J("PROMPT", text); Prompt = text ?? ""; if (!prompt) return; prompt.text = Prompt; promptGroup.alpha = string.IsNullOrEmpty(Prompt) ? 0 : 1; }
         public void Say(string who, string text, float seconds)
         {
-            LastLine = text; if (!subtitle) return;
+            J("SAY", text); LastLine = text; if (!subtitle) return;
             if (!subtitles) return;
             speaker.text = who.ToUpperInvariant(); subtitle.text = text; subtitleUntil = Time.unscaledTime + seconds; subtitleGroup.alpha = 1;
         }
         public void ClearSubtitle() { subtitleUntil = 0; }
+        float promptPulseUntil;
+        /// <summary>Make the current control prompt pulse for a few seconds (stuck-player hint).</summary>
+        public void PulsePrompt(float seconds) { promptPulseUntil = Time.unscaledTime + seconds; }
         public void Toast(string text, Color color, float seconds = 2.2f)
         {
-            LastToast = text; if (!toast) return;
+            J("TOAST", text); LastToast = text; if (!toast) return;
             toast.text = text; toast.color = color; toastUntil = Time.unscaledTime + seconds; toastGroup.alpha = 1; toast.rectTransform.localScale = Vector3.one * 1.25f;
         }
         public void Title(string big, string small, float seconds)
         {
-            if (!title) return; title.text = big; subtitleTitle.text = small; titleUntil = Time.unscaledTime + seconds; titleGroup.alpha = 0.01f;
+            J("TITLE", big + " / " + small); if (!title) return; title.text = big; subtitleTitle.text = small; titleUntil = Time.unscaledTime + seconds; titleGroup.alpha = 0.01f;
         }
         public void SetCompass(Vector3? target, string name) { compassTarget = target; compassName = name; }
+        public bool CompassActive => compassTarget.HasValue;
+        float compassPulseUntil;
+        public void PulseCompass(float seconds) { compassPulseUntil = Time.unscaledTime + seconds; }
         public void SetCounters(string knowledge, string samples) { if (knowledgeText) { knowledgeText.text = knowledge; samplesText.text = samples; } }
         public bool SubtitleVisible => Time.unscaledTime < subtitleUntil;
 
@@ -257,12 +283,18 @@ namespace BiologyVR.V2
             visor.rotation = Quaternion.LookRotation(visorForward, rig.IsXR ? Vector3.up : head.up);
 
             subtitleGroup.alpha = Mathf.MoveTowards(subtitleGroup.alpha, Time.unscaledTime < subtitleUntil ? 1 : 0, dt * 3f);
+            // in battle layouts (top bar hidden) the subtitles move up out of the play area
+            subtitleRect.anchoredPosition = new Vector2(0, TopHidden ? 452f : -300f);
             toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, Time.unscaledTime < toastUntil ? 1 : 0, dt * 2.5f);
             toast.rectTransform.localScale = Vector3.one * Mathf.MoveTowards(toast.rectTransform.localScale.x, 1f, dt * 1.5f);
             titleGroup.alpha = Mathf.MoveTowards(titleGroup.alpha, Time.unscaledTime < titleUntil ? 1 : 0, dt * (Time.unscaledTime < titleUntil ? 1.4f : 0.9f));
             topShown = Mathf.MoveTowards(topShown, TopHidden ? 0 : 1, dt * 4f);
             objectiveGroup.alpha = string.IsNullOrEmpty(Objective) ? 0 : topShown;
             promptGroup.alpha = string.IsNullOrEmpty(Prompt) ? 0 : topShown;
+            // a hint draws the eye to the prompt that is already there (no second copy of the same words)
+            float pulse = Time.unscaledTime < promptPulseUntil ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 9f) : 0f;
+            promptTop.localScale = Vector3.one * (1f + 0.07f * pulse);
+            prompt.color = Color.Lerp(Bvr2Style.Ally, Bvr2Style.Knowledge, pulse);
             UpdateCompass(head);
             UpdateComm(dt);
             UpdateWrist(head, dt);
@@ -297,6 +329,8 @@ namespace BiologyVR.V2
                 }
             }
             compassGroup.alpha = Mathf.MoveTowards(compassGroup.alpha, show ? 1 : 0, Time.unscaledDeltaTime * 4f);
+            float cp = Time.unscaledTime < compassPulseUntil ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 9f) : 0f;
+            ((RectTransform)compassArrow.transform.parent).localScale = Vector3.one * (1f + 0.35f * cp);
         }
 
         void UpdateWrist(Transform head, float dt)

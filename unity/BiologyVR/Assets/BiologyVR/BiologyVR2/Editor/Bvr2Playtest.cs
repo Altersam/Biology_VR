@@ -61,7 +61,7 @@ namespace BiologyVR.V2.Editor
             chapterNo = number; SessionState.SetInt(ChapterKey, number);
             PlayerPrefs.SetInt(Bvr2Campaign.StartChapterKey, number); PlayerPrefs.Save();
             if (SceneManager.GetActiveScene().path != Bvr2SceneBuilder.ScenePath) EditorSceneManager.OpenScene(Bvr2SceneBuilder.ScenePath);
-            log.Clear(); errors.Clear(); phase = 0; phaseAt = 0; lastBeat = "";
+            log.Clear(); errors.Clear(); phase = 0; phaseAt = 0; lastBeat = ""; Bvr2Hud.Journal.Clear();
             Directory.CreateDirectory(Path.GetDirectoryName(Report));
             Write(true, false);
             Application.logMessageReceived -= OnLog; Application.logMessageReceived += OnLog;
@@ -132,6 +132,8 @@ namespace BiologyVR.V2.Editor
             sb.Append("{\n  \"utc\": \"").Append(System.DateTime.UtcNow.ToString("o")).Append("\",\n  \"running\": ").Append(running ? "true" : "false")
               .Append(",\n  \"passed\": ").Append(passed ? "true" : "false").Append(",\n  \"note\": \"simulated input in the editor; not a headset test\",\n  \"log\": [");
             for (int i = 0; i < log.Count; i++) sb.Append(i == 0 ? "\n    " : ",\n    ").Append(Json(log[i]));
+            sb.Append("\n  ],\n  \"texts\": [");
+            for (int i = 0; i < Bvr2Hud.Journal.Count; i++) sb.Append(i == 0 ? "\n    " : ",\n    ").Append(Json(Bvr2Hud.Journal[i]));
             sb.Append("\n  ],\n  \"errors\": [");
             for (int i = 0; i < errors.Count; i++) sb.Append(i == 0 ? "\n    " : ",\n    ").Append(Json(errors[i]));
             sb.Append("\n  ]\n}\n");

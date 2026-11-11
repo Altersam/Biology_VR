@@ -29,6 +29,7 @@ namespace BiologyVR.V2
                 chapters[i].onNextChapter = () => StartChapter(next);
             }
             int forced = PlayerPrefs.GetInt(StartChapterKey, -1); // 0 = the lab prelude
+            if (Current && forced < 0) yield break; // a chapter was already started (debug bridge, tests): no title screen over it
             if (forced >= 0) { PlayerPrefs.DeleteKey(StartChapterKey); PlayerPrefs.Save(); StartChapter(forced); yield break; }
             if (!chapterMenu || chapters.Count < 2) { StartChapter(1); yield break; }
             if (menu) { menu.OpenTitle(); yield break; }

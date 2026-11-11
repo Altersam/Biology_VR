@@ -25,13 +25,16 @@ namespace BiologyVR.V2.Editor
         const string RepoSlug = "Altersam/Biology_VR_App";
         static readonly string Tag = "v" + Bvr2AndroidBuild.Version;
         // what this release brings (commit message of the kit); update together with the version
-        const string ReleaseHeadline = "artery wall cut in the real wall, reachable virus battles, game renamed to Biology VR";
+        const string ReleaseHeadline = "Beat Saber-style defence line fought with the phagocyte hands, antibody shooter, clearer plaque scanning, livelier professor";
         const string ReleaseBody =
-            "Chapter 1: the wall layers are studied in a cut opened in the real artery wall in front of the player,\n" +
-            "with a glowing ring on each layer to scan (the next one pulses, the scanned one gets a label).\n" +
-            "Chapters 3 and 5: the virus battle stays in a bounded arena around the player, virions spawn ahead,\n" +
-            "a hand assist pulls near virions within reach and infecting ones can be grabbed off the wall.\n" +
-            "The game is called Biology VR on the headset, the title screen and the release (package id unchanged).\n";
+            "Chapter 3: the virus battle is a Beat Saber-style defence line: viruses ride the blood onto the player on each heartbeat\n" +
+            "and are knocked away by the phagocyte hands themselves (no sticks; glowing membrane per hand, colour = hand, arrows = direction).\n" +
+            "Chapter 5: an antibody shooter (BioTool with laser sight, recoil, light homing). Chapter 2: the whole plaque surface is scannable\n" +
+            "with a small aim assist; the objective, prompt and compass always name what to scan.\n" +
+            "Professor: natural hands and body motion, stronger facial emotions, reactions to the player's actions.\n" +
+            "Texts: no duplicated banners, prompts or barks; calm music and blood ambience are connected again.\n" +
+            "Voice: 216 lines; live recordings (VO_*.mp3 next to the synthesised clips) replace the synthesis automatically.\n" +
+            "Includes the unpublished 0.15.0 (lab outlines, new effects and swim sounds, stuck-player hints).\n";
         static readonly string Under = Bvr2AndroidBuild.Version.Replace('.', '_');
         static readonly string SumsFile = "ReleaseFiles/SHA256SUMS_" + Under + ".txt";
         static readonly string NotesFile = "unity/BiologyVR/RELEASE_" + Under + "_BVR2_RU.md";
@@ -94,7 +97,7 @@ namespace BiologyVR.V2.Editor
                 if (head != upstream && ahead == "0") throw new InvalidOperationException("Local kit is behind origin/main — pull first");
                 Do("add", "git", "add -A", repo);
                 var staged = Do("staged", "git", "diff --cached --name-only", repo).output.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
-                var forbidden = staged.Where(f => Regex.IsMatch(f, @"\.(apk|aab|jks|keystore)$", RegexOptions.IgnoreCase) || f.EndsWith("McpUnitySettings.json") || f.Contains("bridge-token") || f.StartsWith("ReleaseFiles/")).ToList();
+                var forbidden = staged.Where(f => Regex.IsMatch(f, @"\.(apk|aab|jks|keystore)$", RegexOptions.IgnoreCase) || Regex.IsMatch(f, @" \(\d+\)(\.[^/]*)?$") || f.EndsWith("McpUnitySettings.json") || f.Contains("bridge-token") || f.StartsWith("ReleaseFiles/")).ToList();
                 if (forbidden.Count > 0) { Do("unstage", "git", "reset -q", repo, false); throw new InvalidOperationException("Forbidden files staged: " + string.Join(", ", forbidden.Take(10))); }
                 if (staged.Count > 0)
                 {

@@ -19,6 +19,8 @@ namespace BiologyVR.V2
         public List<Bvr2Gate> tutorialGates = new List<Bvr2Gate>();
         public List<Bvr2Gate> raceGates = new List<Bvr2Gate>();
         public Transform anchorPad, exhibit, endBeacon;
+        /// <summary>Distance from the beacon (where the player anchors) to the wall, and the size of the scan rings.</summary>
+        const float WallDistance = 3.3f, MarkerScale = 0.42f;
         public Bvr2Scannable intima, media, adventitia;
         /// <summary>Rings marking each layer's step in the wall cut (intima, media, adventitia).</summary>
         public Transform[] layerMarkers;
@@ -74,7 +76,7 @@ namespace BiologyVR.V2
             var head = game.rig.head.transform;
             // the name sits on the layer's step, a little towards the player, and turns to face them
             Vector3 at = marker.position + (head.position - marker.position).normalized * 0.35f;
-            var canvas = Bvr2Ui.Canvas("Label " + layer.codexId, exhibit, new Vector2(640, 104), 0.0017f / Mathf.Max(exhibit.lossyScale.y, 0.01f), 88);
+            var canvas = Bvr2Ui.Canvas("Label " + layer.codexId, exhibit, new Vector2(640, 104), 0.0023f / Mathf.Max(exhibit.lossyScale.y, 0.01f), 88);
             canvas.position = at; canvas.rotation = Quaternion.LookRotation(at - head.position, Vector3.up);
             Bvr2Ui.Panel(canvas, Bvr2Style.Panel, "Back", Bvr2Ui.Rounded);
             var e = game.codex.Get(layer.codexId);
@@ -132,7 +134,7 @@ namespace BiologyVR.V2
             Prof.Appear(true);
             game.sound.Play("SFX_Reveal", 0.7f);
             yield return Wait(1.0f);
-            yield return Say("Получилось! Ты уменьшился до размера клетки и попал в артерию. Слышишь? Это сердце.", Mood.Smile);
+            yield return Say("Есть контакт! Ты сейчас размером с клетку крови — и ты внутри артерии. Слышишь этот гул? Это сердце пациента.", Mood.Smile);
             yield return Say("Вокруг — кровь. Течение несёт тебя вперёд, но плыть ты можешь сам.", Mood.Neutral);
         }
 
@@ -174,7 +176,7 @@ namespace BiologyVR.V2
                 g.isNext = false;
             }
             Hud.SetCompass(null, null); NoPrompt();
-            yield return Say("Отлично плаваешь! Видишь, как тебя то подталкивает, то отпускает? Это толчки сердца.", Mood.Smile);
+            yield return Say("Да ты прирождённый пловец! Чувствуешь, как поток то толкает, то отпускает? Это сердце качает кровь толчками.", Mood.Smile);
         }
 
         IEnumerator Blood()
@@ -187,7 +189,7 @@ namespace BiologyVR.V2
             if (autoplay) game.question.ForcedChoice = 0;
             yield return game.question.Ask("Каких клеток в крови больше всего?", ask, 0);
             bool right1 = game.question.LastChoice == 0; if (right1) CorrectPredictions++;
-            yield return Say(right1 ? "Похоже на то. Сейчас проверим сканером." : "Посмотрим! Сканер всё покажет.", right1 ? Mood.Smile : Mood.Neutral);
+            yield return Say(right1 ? "Глаз у тебя намётанный. Но учёные верят приборам — проверим сканером." : "Интересная версия! Пусть рассудит сканер.", right1 ? Mood.Smile : Mood.Neutral);
 
             // 1) red cell — scanner introduced
             game.scanner.locked = false;
@@ -206,7 +208,7 @@ namespace BiologyVR.V2
             yield return Say("А теперь — самый маленький. Ищи золотистые пластинки.", Mood.Neutral);
             yield return WaitScan("platelet", () => Pick(CellKind.Platelet));
             yield return WaitKnowledge();
-            yield return Say(right1 ? "Ты был прав: на один лейкоцит здесь сотни эритроцитов!" : "Видишь? На один лейкоцит здесь сотни эритроцитов.", Mood.Smile);
+            yield return Say(right1 ? "В точку! На один лейкоцит здесь приходятся сотни эритроцитов — красных в крови подавляющее большинство." : "Сюрприз: на один лейкоцит здесь сотни эритроцитов! Глаза обманывают, а счёт — нет.", Mood.Smile);
             // 4) plasma — what is between the cells
             game.scanner.allowPlasma = true;
             Objective("Отсканируй то, что между клетками");
@@ -293,12 +295,13 @@ namespace BiologyVR.V2
             anchorPad.gameObject.SetActive(false);
             // the wall right in front opens: behind the endothelium the three layers step down like a textbook cut
             OpenWallCut(sEx, alpha);
+            game.blood.SetFocus(game.vessel.PointAt(sEx, game.vessel.Radius(sEx), alpha), 1.4f, 20f); // no cells drifting across the cut
             game.fx.Burst(game.vessel.PointAt(sEx, game.vessel.Radius(sEx) - 0.3f, alpha), Bvr2Style.Ally, 40, 1.5f, 0.04f, 0.9f);
             game.sound.Play("SFX_Reveal", 0.9f);
             var labelled = new HashSet<string>();
             Objective("Отсканируй три оболочки стенки");
             Prompt("Левый курок на кольцо — сканировать слой", "ПКМ / F на кольцо — сканировать слой");
-            yield return Say("Я вырезал для тебя кусочек стенки. Стенка артерии — три слоя. Изучи каждый.", Mood.Smile);
+            yield return Say("Смотри: я приоткрыл окно прямо в стенке артерии. Под ним три слоя, как в слоёном пироге. Изучи каждый.", Mood.Smile);
             bool unlockedField = false;
             var layers = new[] { intima, media, adventitia };
             while (!(game.codex.Has("intima") && game.codex.Has("media") && game.codex.Has("adventitia")))
@@ -318,7 +321,7 @@ namespace BiologyVR.V2
                     if (!m) continue;
                     if (!next) next = m;
                     float pulse = 1f + 0.18f * Mathf.Sin(Time.unscaledTime * 5f + i) + (m == next ? 0.15f : 0f);
-                    m.localScale = Vector3.one * 0.32f * pulse;
+                    m.localScale = Vector3.one * MarkerScale * pulse;
                 }
                 Hud.SetCompass(next && Vector3.Angle(game.rig.head.transform.forward, next.position - game.Head) > 45f ? next.position : (Vector3?)null, "слой");
                 foreach (var l in layers) if (game.codex.Has(l.codexId) && labelled.Add(l.codexId)) LayerLabel(l);
@@ -332,7 +335,7 @@ namespace BiologyVR.V2
             Hud.Toast("+ СПОСОБНОСТЬ · СОСУДИСТОЕ ПОЛЕ", Bvr2Style.Ally, 2.8f);
             game.sound.Play("SFX_Reveal", 0.9f);
             yield return Say("Ты понял, как работает средняя оболочка. Теперь у тебя есть Сосудистое поле — ты можешь сжимать сосуд, как его мышцы.", Mood.Smile);
-            HideExhibit();
+            HideExhibit(); game.blood.ClearFocus();
             game.swimmer.Detach(); anchorPad.gameObject.SetActive(false);
             NoPrompt();
         }
@@ -349,12 +352,12 @@ namespace BiologyVR.V2
                 for (int i = 0; i < layerMarkers.Length; i++)
                 {
                     var m = layerMarkers[i]; if (!m) continue;
-                    m.gameObject.SetActive(true); m.localScale = Vector3.one * 0.32f;
+                    m.gameObject.SetActive(true); m.localScale = Vector3.one * MarkerScale;
                     // the ring's number (1 inner, 2 middle, 3 outer — as in the objective line), turned to the player
                     var num = m.Find("Number");
                     if (!num)
                     {
-                        num = Bvr2Ui.Canvas("Number", m, new Vector2(120, 120), 0.0024f / 0.32f, 87);
+                        num = Bvr2Ui.Canvas("Number", m, new Vector2(120, 120), 0.003f / MarkerScale, 87);
                         Bvr2Ui.Label(num, (i + 1).ToString(), 92, Bvr2Style.Knowledge, TextAnchor.MiddleCenter, FontStyle.Bold);
                     }
                     num.localPosition = Vector3.zero;
@@ -388,7 +391,8 @@ namespace BiologyVR.V2
         void PlaceExhibit(float sEx, float alpha)
         {
             var v = game.vessel; float R = v.BaseRadius(sEx);
-            anchorPad.position = v.PointAt(sEx, R - 1.5f, alpha);
+            // 09.11: the beacon stands farther from the wall (it was 1.5 m: in the headset the opened wall filled the whole view)
+            anchorPad.position = v.PointAt(sEx, R - WallDistance, alpha);
             anchorPad.rotation = Quaternion.LookRotation(v.PointAt(sEx, R, alpha) - anchorPad.position);
         }
 
@@ -448,7 +452,7 @@ namespace BiologyVR.V2
             if (autoplay) game.question.ForcedChoice = 1;
             yield return game.question.Ask("Сосуд сузили на 20 %. Сколько крови теперь пройдёт?", ask, 1);
             bool right2 = game.question.LastChoice == 1; if (right2) CorrectPredictions++;
-            yield return Say(right2 ? "Смелый ответ! Проверим." : "Проверим на опыте!", Mood.Smile);
+            yield return Say(right2 ? "Рискованная ставка! Сейчас узнаем, кто прав — ты или физика." : "Спорить не будем — проверим опытом!", Mood.Smile);
             // experiment with the field
             var f = game.field; float centre = Mathf.Min(game.PlayerS + 26f, game.vessel.Length - 80f);
             f.minFactor = 0.55f; f.maxFactor = 1.3f; f.SetFactor(1f); f.Activate(centre, 12f);
@@ -479,7 +483,7 @@ namespace BiologyVR.V2
             }
             f.Deactivate(); f.SetFactor(1f);
             game.sound.Play("SFX_Success_Step", 0.8f);
-            yield return Say("Вот так мышцы сосудов распределяют кровь между органами. Запомни это — скоро пригодится.", Mood.Neutral);
+            yield return Say("Вот так мышцы сосудов делят кровь между органами — кому сейчас нужнее. Запомни: скоро пригодится.", Mood.Neutral);
         }
 
         IEnumerator Spasm()
@@ -525,7 +529,7 @@ namespace BiologyVR.V2
             if (failed)
             {
                 game.sound.Play("SFX_Error", 1f);
-                yield return Say("Ткани остались без кислорода слишком долго. Ничего — попробуем ещё раз. Расширяй сосуд сильнее!", Mood.Sad);
+                yield return Say("Ох, ткани задыхаются — слишком долго без кислорода. Не беда, отмотаем назад. Расширяй сосуд смелее!", Mood.Sad);
                 f.scenarioFactor = 1f; f.Deactivate(); env.alarm = 0; o.stressDrive = 0;
                 game.swimmer.Teleport(v.Centre(centre - half - 10f), v.Tangent(centre));
                 yield return Spasm();
@@ -577,7 +581,7 @@ namespace BiologyVR.V2
             root.localScale = Vector3.one * 0.01f;
             for (float k = 0; k < 1f; k += Time.unscaledDeltaTime / 0.35f) { root.localScale = Vector3.one * Mathf.SmoothStep(0.01f, 1f, k); yield return null; }
             root.localScale = Vector3.one;
-            yield return Say(Stars == 3 ? "Блестяще! Три звезды. Ты настоящий нанопилот." : "Хорошая работа! Можно пройти ещё раз и собрать все звёзды.", Mood.Smile);
+            yield return Say(Stars == 3 ? "Три звезды! Будь у нанопилотов права — я бы выписал тебе высшую категорию." : "Сосуд в порядке, пилот тоже. А звёзд можно собрать больше — если захочешь реванша.", Mood.Smile);
             Prompt("Курок — продолжить", "ЛКМ — продолжить");
             for (float t = 0; t < 30f && !autoplay; t += Time.unscaledDeltaTime) { if (t > 1.2f && game.input.ToolDown) break; yield return null; }
             NoPrompt();
@@ -587,7 +591,7 @@ namespace BiologyVR.V2
             // one question to close the loop
             if (autoplay) game.question.ForcedChoice = 0;
             yield return game.question.Ask("Почему узкий сосуд пропускает меньше крови?", new[] { "растёт сопротивление", "кровь густеет", "сердце бьётся реже" }, 0, "ПРОВЕРЬ СЕБЯ");
-            yield return Say(game.question.LastChoice == 0 ? "Верно — сопротивление растёт очень быстро." : "Не совсем: главное — сопротивление, оно растёт очень быстро.", Mood.Neutral);
+            yield return Say(game.question.LastChoice == 0 ? "Именно! Сопротивление растёт стремительно — вот почему сосуду достаточно чуть сжаться." : "Почти. Главный виновник — сопротивление: оно растёт стремительно даже от небольшого сужения.", Mood.Neutral);
             yield return Say("Дальше по течению кровоток слабеет — там бляшка. Это глава 2.", Mood.Serious);
             Finished = true;
             Objective("Глава 1 пройдена");

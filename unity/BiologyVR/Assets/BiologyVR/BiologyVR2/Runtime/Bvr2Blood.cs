@@ -40,9 +40,9 @@ namespace BiologyVR.V2
         public int Count => cells == null ? 0 : cells.Length;
         public bool Running { get; private set; }
         public int Drawn { get; private set; }
-        Vector3 focusPoint; float focusRadius;
+        Vector3 focusPoint; float focusRadius, focusStrength = 6f;
         /// <summary>Cells drift out of a sphere (a hologram being shown) and out of the line of sight to it.</summary>
-        public void SetFocus(Vector3 point, float radius) { focusPoint = point; focusRadius = radius; }
+        public void SetFocus(Vector3 point, float radius, float strength = 6f) { focusPoint = point; focusRadius = radius; focusStrength = strength; }
         public void ClearFocus() { focusRadius = 0; }
 
         Vector3 sinkPoint; float sinkRadius, sinkStrength;
@@ -136,7 +136,7 @@ namespace BiologyVR.V2
                     // distance to the segment head → hologram (+ the hologram's sphere)
                     Vector3 ab = focusPoint - viewPos; float tt = Mathf.Clamp01(Vector3.Dot(p - viewPos, ab) / Mathf.Max(ab.sqrMagnitude, 1e-4f));
                     Vector3 off = p - (viewPos + ab * tt); float od = off.magnitude, need = focusRadius + cellR;
-                    if (od < need) c.push += (od > 1e-3f ? off / od : Vector3.up) * (need - od) * Mathf.Min(1f, Time.unscaledDeltaTime * 6f);
+                    if (od < need) c.push += (od > 1e-3f ? off / od : Vector3.up) * (need - od) * Mathf.Min(1f, Time.unscaledDeltaTime * focusStrength);
                 }
                 c.push *= Mathf.Exp(-dt * 0.6f);
                 positions[i] = p;

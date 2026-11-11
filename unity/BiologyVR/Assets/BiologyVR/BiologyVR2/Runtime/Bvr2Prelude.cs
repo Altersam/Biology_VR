@@ -116,8 +116,8 @@ namespace BiologyVR.V2
             Hud.Title("ЛАБОРАТОРИЯ", "пролог · путешествие начинается здесь", 3.5f);
             Prof.Appear(true); Prof.StandAt(profIntro);
             yield return Wait(2f);
-            yield return Say("Добро пожаловать в лабораторию! Наш пациент — живой организм. Тебе предстоит отправиться внутрь его артерии.", Mood.Smile);
-            yield return Say("Моё правило: сначала наблюдаем. Потом делаем вывод.", Mood.Neutral);
+            yield return Say("Заходи, заходи! Добро пожаловать в лабораторию. Наш пациент — живой человек, а ты отправишься прямо внутрь его артерии.", Mood.Smile);
+            yield return Say("У меня одно правило: сначала смотрим, потом делаем выводы. Спешка в науке — плохая примета.", Mood.Neutral);
         }
 
         IEnumerator Tools()
@@ -175,7 +175,7 @@ namespace BiologyVR.V2
             Prof.StandAt(profCapsule);
             Objective("Встань в капсулу уменьшения");
             Prompt("Иди в светящийся круг", "Иди в светящийся круг (W A S D)");
-            yield return Say("Теперь — в капсулу. Мы уменьшимся в десятки тысяч раз, до размеров клетки.", Mood.Smile);
+            yield return Say("А теперь — в капсулу. Сожмёмся в десятки тысяч раз, до размера клетки. Не волнуйся: обратно я тебя тоже увеличу.", Mood.Smile);
             while (Vector3.Distance(Flat(game.Head), Flat(capsule.position)) > 0.9f)
             {
                 Hud.SetCompass(capsule.position + Vector3.up, "капсула");
@@ -184,7 +184,7 @@ namespace BiologyVR.V2
             }
             Hud.SetCompass(null, null); NoPrompt();
             game.swimmer.frozen = true;
-            Objective("Уменьшение");
+            Objective("Стой в капсуле");
             // countdown, the rings spin up
             for (int i = 3; i >= 1; i--)
             {

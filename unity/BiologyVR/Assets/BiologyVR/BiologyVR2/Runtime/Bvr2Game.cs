@@ -15,6 +15,7 @@ namespace BiologyVR.V2
         public Bvr2Scanner scanner; public Bvr2BioTool bioTool; public Bvr2VascularField field; public Bvr2Question question;
         public Bvr2Impulse impulse; public Bvr2Abilities abilities; public Bvr2Campaign campaign;
         public Bvr2Immune immune; public Bvr2Antibodies antibodies; public Bvr2Signal signal; public Bvr2Sync sync; public Bvr2FactorTool factor;
+        public Bvr2Rhythm rhythm; public Bvr2Blaster blaster;
         public Font font; public Material uiOverlay; public Sprite rounded, ringSprite, dot, glow;
         public Material holoBackdrop; public Mesh quadMesh;
         public bool autoDiorama = true;
@@ -43,6 +44,18 @@ namespace BiologyVR.V2
         void Start()
         {
             if (scanner) scanner.OnScan += HandleScan;
+            if (swimmer) swimmer.OnBoost += DashFx;
+        }
+
+        /// <summary>A dash is felt: bubbles rush past, a ring blows by, a light flash and a buzz (09.11).</summary>
+        void DashFx()
+        {
+            if (!rig || !rig.head) return;
+            var h = rig.head.transform; Vector3 f = h.forward;
+            fx?.Burst(h.position + f * 0.9f, new Color(0.75f, 0.95f, 1f), 22, 3.5f, 0.025f, 0.45f, -f * 7f);
+            fx?.Shock(h.position + f * 1.3f, -f, Bvr2Style.AllySoft, 0.15f, 1.5f, 0.35f);
+            rig.Fade(new Color(0.8f, 0.95f, 1f), 0.12f, 50f); rig.FadeTo(new Color(0.8f, 0.95f, 1f), 0f, 2.5f);
+            Bvr2Haptics.Both(0.35f, 0.08f);
         }
 
         void HandleScan(string id, Vector3 at, bool first)
@@ -65,6 +78,7 @@ namespace BiologyVR.V2
         {
             while (diorama.Showing) yield return null;
             professor?.Interrupt();
+            professor?.React(Reaction.Wow);
             professor?.Say(e.line, Mood.Smile);
             var show = StartCoroutine(diorama.Show(e, at));
             professor?.Present(diorama.Anchor, diorama.duration, diorama.PresenterSide);

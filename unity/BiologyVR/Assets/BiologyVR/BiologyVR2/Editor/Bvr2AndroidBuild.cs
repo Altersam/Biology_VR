@@ -30,8 +30,8 @@ namespace BiologyVR.V2.Editor
     /// </summary>
     public static class Bvr2AndroidBuild
     {
-        public const string Version = "0.14.0";
-        public const int AndroidCode = 15;
+        public const string Version = "0.16.0";
+        public const int AndroidCode = 17;
         public const string AppId = "com.biologyvr.biologyvr2";
         public const string ProductName = "Biology VR"; // the game's name on the headset (04.11: without "2"); the package id stays
         const string MobileUrp = "Assets/BiologyVR/ArteryJourney/Generated/ArteryQuestPico_URP.asset";

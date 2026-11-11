@@ -16,10 +16,21 @@ Shader "BVR2/LabToon"
         [HideInInspector] _DstBlend ("Dst", Float) = 0
         [HideInInspector] _ZWrite ("ZWrite", Float) = 1
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        [Header(Outline (as in the source Flat Kit materials))]
+        _OutlineColor ("Outline colour", Color) = (0.16, 0.14, 0.14, 1)
+        _OutlineWidth ("Outline width (0 = off; the pass is also switched off per material)", Range(0, 4)) = 0
+        _OutlineDistance ("Camera distance impact", Range(0, 1)) = 0.5
     }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial) // shared by both passes (SRP Batcher)
+        half4 _BaseColor, _EmissionColor; half _Gloss; float _SrcBlend, _DstBlend, _ZWrite, _Cull, _VertexTint; float4 _Wainscot;
+        half4 _OutlineColor; float _OutlineWidth, _OutlineDistance;
+        CBUFFER_END
+        ENDHLSL
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
@@ -30,11 +41,7 @@ Shader "BVR2/LabToon"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_Ramp); SAMPLER(sampler_Ramp);
-            CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _EmissionColor; half _Gloss; float _SrcBlend, _DstBlend, _ZWrite, _Cull, _VertexTint; float4 _Wainscot;
-            CBUFFER_END
             float4 _B2_LabSun;        // xyz direction towards the sun, w strength
             half4  _B2_LabSunColor;
             half4  _B2_LabAmbient;    // rgb fill, a strength
@@ -83,6 +90,39 @@ Shader "BVR2/LabToon"
                 col = col / (1.0 + max(0, max(col.r, max(col.g, col.b)) - 1.0) * 0.5); // soft shoulder, no harsh clipping
                 return half4(col, _BaseColor.a);
             }
+            ENDHLSL
+        }
+
+        // Inverted-hull outline, drawn by URP after the lit pass (LightMode SRPDefaultUnlit). The hull is pushed
+        // out along the normal in clip space, so the line keeps a steady on-screen width that thins a little
+        // with distance (like Flat Kit's "camera distance impact"). Materials without an outline switch this
+        // pass off (Material.SetShaderPassEnabled), so they cost nothing.
+        Pass
+        {
+            Name "Outline"
+            Tags { "LightMode"="SRPDefaultUnlit" }
+            Cull Front
+            ZWrite On
+            HLSLPROGRAM
+            #pragma vertex OVert
+            #pragma fragment OFrag
+            #pragma multi_compile_instancing
+            struct A { float4 p:POSITION; float3 n:NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 p:SV_POSITION; UNITY_VERTEX_OUTPUT_STEREO };
+            V OVert(A i)
+            {
+                V o = (V)0; UNITY_SETUP_INSTANCE_ID(i); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                float4 c = TransformObjectToHClip(i.p.xyz);
+                float3 nc = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldNormal(i.n));
+                float2 dir = nc.xy; float len = length(dir);
+                dir = len > 1e-5 ? dir / len : float2(0, 0);
+                float aspect = _ScreenParams.x / max(_ScreenParams.y, 1.0);
+                float impact = lerp(c.w, 4.0, _OutlineDistance);
+                c.xy += dir / float2(aspect, 1.0) * _OutlineWidth * impact * 0.0032;
+                o.p = c;
+                return o;
+            }
+            half4 OFrag(V i) : SV_Target { UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i); return half4(_OutlineColor.rgb, 1); }
             ENDHLSL
         }
     }

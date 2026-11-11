@@ -15,8 +15,14 @@ namespace BiologyVR.V2
         public Transform tip; public Renderer cone; public Image ring; public Text screenText;
         /// <summary>Model effects: the lens ring segments turn (faster while scanning), the accent lights follow the state.</summary>
         public Transform[] spinners; public Renderer[] accents; public Renderer lens;
-        float spin, flash;
+        float spin, flash, lockFx;
         public float range = 22f, cellCone = 5.5f;
+        /// <summary>11.11: aim assist for things not studied yet — within this angle the beam snaps to them, and they
+        /// win over blood cells drifting through the beam (before, a passing cell stole the lock and the scan of a
+        /// plaque or a foam cell "didn't start").</summary>
+        public float assistDeg = 9f;
+        public string DebugHit { get; private set; } = "";
+        public string DebugState { get; private set; } = "";
         public bool allowPlasma;
         public bool locked; // disabled by the chapter while not yet introduced
         /// <summary>Set by <see cref="Bvr2Antibodies"/> while the trigger is spraying antibodies.</summary>
@@ -42,6 +48,7 @@ namespace BiologyVR.V2
             var hand = rig ? rig.leftHand : null; if (!hand) return;
             Vector3 origin = tip ? tip.position : hand.position; Vector3 dir = hand.forward;
             bool held = input && input.Scan && !locked && !suspended;
+            DebugState = $"held={held} scan={(input && input.Scan)} locked={locked} susp={suspended} cap={(input && input.Captured)} kind={TargetKind}";
             ModelFx(held);
             if (!held) { Clear(); return; }
             var ray = new Ray(origin, dir);
@@ -53,13 +60,28 @@ namespace BiologyVR.V2
             }
             else if (TargetKind == Kind.Thing && thing)
             {
-                if (!Physics.Raycast(ray, out var hit, range * 1.3f) || hit.collider.GetComponentInParent<Bvr2Scannable>() != thing) SetNone();
-                else thingHit = hit.point;
+                bool rayHit = Physics.Raycast(ray, out var hit, range * 1.3f);
+                var other = rayHit ? hit.collider.GetComponentInParent<Bvr2Scannable>() : null;
+                DebugHit = rayHit ? hit.collider.name + "@" + hit.distance.ToString("F1") : "-";
+                if (other == thing) thingHit = hit.point;
+                else if (other == null && thing.isActiveAndEnabled && thing.scannable && AngleTo(thing, origin, dir, out var ap) < assistDeg * 1.5f) thingHit = ap; // held by the assist
+                else SetNone();
+            }
+            // a scannable thing on the beam (or an unstudied one close to it) beats a blood cell passing in front
+            if (TargetKind == Kind.Cell)
+            {
+                Bvr2Scannable ts = null; Vector3 tp = default;
+                if (Physics.Raycast(ray, out var th, range) && th.collider.GetComponentInParent<Bvr2Scannable>() is Bvr2Scannable hs && hs.scannable) { ts = hs; tp = th.point; }
+                else ts = Assist(origin, dir, out tp);
+                if (ts) { thing = ts; cellIndex = -1; TargetKind = Kind.Thing; TargetId = ts.codexId; Progress = 0; thingHit = tp; }
             }
             if (TargetKind == Kind.None || TargetKind == Kind.Plasma)
             {
+                Bvr2Scannable assisted = null; Vector3 assistPoint = default;
                 if (Physics.Raycast(ray, out var hit, range) && hit.collider.GetComponentInParent<Bvr2Scannable>() is Bvr2Scannable s && s.scannable)
                 { if (thing != s) { thing = s; cellIndex = -1; TargetKind = Kind.Thing; TargetId = s.codexId; Progress = 0; } thingHit = hit.point; }
+                else if ((assisted = Assist(origin, dir, out assistPoint)) != null)
+                { thing = assisted; cellIndex = -1; TargetKind = Kind.Thing; TargetId = assisted.codexId; Progress = 0; thingHit = assistPoint; }
                 else if (blood && blood.Pick(ray, range, cellCone, out int idx, out var kind, out _))
                 { cellIndex = idx; thing = null; TargetKind = Kind.Cell; TargetId = CellId(kind); Progress = 0; }
                 else if (allowPlasma)
@@ -74,6 +96,15 @@ namespace BiologyVR.V2
                 TargetPoint = TargetKind == Kind.Cell ? blood.PositionOf(cellIndex) : TargetKind == Kind.Thing ? thingHit : origin + dir * 3.5f; // the point hit on the thing (big things: wall layers)
                 if (TargetKind == Kind.Cell) blood.Highlight(cellIndex, 1f);
                 Progress += Time.unscaledDeltaTime / seconds;
+                // 09.11 lock-on: a ring closes in on the target and motes run along the beam
+                lockFx -= Time.unscaledDeltaTime;
+                if (fx && lockFx <= 0f && TargetKind != Kind.Plasma)
+                {
+                    lockFx = 0.12f; var lc = Color.Lerp(Bvr2Style.Ally, Bvr2Style.Knowledge, Progress);
+                    Vector3 toEye = (origin - TargetPoint).normalized;
+                    fx.Shock(TargetPoint + toEye * 0.1f, toEye, lc, Mathf.Lerp(0.55f, 0.2f, Progress), 0.05f, 0.24f);
+                    fx.Burst(origin + dir * 0.15f, lc, 2, 0f, 0.018f, 0.32f, (TargetPoint - origin).normalized * 10f);
+                }
                 if (Progress >= 1f) Complete();
             }
             if (audioDirector) audioDirector.ScanLevel = TargetKind == Kind.None ? 0.01f : Mathf.Max(0.01f, Progress);
@@ -114,6 +145,34 @@ namespace BiologyVR.V2
         }
 
         void Unlock() { locked = false; }
+
+        /// <summary>The closest not-yet-studied scannable within <see cref="assistDeg"/> of the beam.</summary>
+        Bvr2Scannable Assist(Vector3 origin, Vector3 dir, out Vector3 point)
+        {
+            point = default; Bvr2Scannable best = null; float bestAng = assistDeg;
+            var list = Bvr2Scannable.Active;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var s = list[i];
+                if (!s || !s.scannable || string.IsNullOrEmpty(s.codexId) || (codex && codex.Has(s.codexId))) continue;
+                float ang = AngleTo(s, origin, dir, out var p);
+                if (ang < bestAng && (p - origin).sqrMagnitude <= range * range) { bestAng = ang; best = s; point = p; }
+            }
+            return best;
+        }
+
+        /// <summary>Angle between the beam and the nearest point of the thing's collider (bounds for concave meshes).</summary>
+        static float AngleTo(Bvr2Scannable s, Vector3 origin, Vector3 dir, out Vector3 p)
+        {
+            var c = s.Col; p = s.transform.position;
+            if (!c || !c.enabled) return 180f;
+            Vector3 centre = c.bounds.center;
+            Vector3 onRay = origin + dir * Mathf.Max(0.3f, Vector3.Dot(centre - origin, dir));
+            bool convex = c is SphereCollider || c is BoxCollider || c is CapsuleCollider || (c is MeshCollider mc && mc.convex);
+            p = convex ? c.ClosestPoint(onRay) : c.ClosestPointOnBounds(onRay);
+            if ((p - origin).sqrMagnitude < 1e-6f) return 0f;
+            return Vector3.Angle(dir, p - origin);
+        }
 
         void SetNone() { TargetKind = Kind.None; TargetId = ""; cellIndex = -1; thing = null; Progress = 0; }
 

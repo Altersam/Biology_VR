@@ -39,7 +39,7 @@ namespace BiologyVR.V2
             if (flowLoop) { flow.clip = flowLoop; flow.volume = 0.25f; flow.Play(); }
             if (thrustLoop) { thrust.clip = thrustLoop; thrust.volume = 0; thrust.Play(); }
             if (ambienceLoop) { ambience.clip = ambienceLoop; ambience.volume = 0.35f * master; ambience.Play(); }
-            if (swimmer) { swimmer.OnBoost += () => Play("BVR2_Boost", 0.9f); swimmer.OnWallBump += () => Play("BVR2_Bump", 0.8f); swimmer.OnAnchored += () => Play("BVR2_Anchor", 0.9f); }
+            if (swimmer) { swimmer.OnBoost += () => Play("BVR2_Dash", 0.9f, Random.Range(0.95f, 1.05f)); swimmer.OnWallBump += () => Play("BVR2_Bump", 0.8f); swimmer.OnAnchored += () => Play("BVR2_Anchor", 0.9f); }
             if (scanLoop) { scan.clip = scanLoop; scan.volume = 0; scan.Play(); }
             if (fieldLoop) { field.clip = fieldLoop; field.volume = 0; field.Play(); }
             if (!heartThump && heartLoop) { heart.clip = heartLoop; heart.loop = true; heart.volume = 0.6f; heart.Play(); }
@@ -66,8 +66,10 @@ namespace BiologyVR.V2
             flow.volume = master * Mathf.Clamp01(0.14f + speed / 14f + pulse * 0.12f);
             flow.pitch = Mathf.Lerp(0.85f, 1.25f, Mathf.InverseLerp(1f, 12f, speed)) * Mathf.Lerp(0.7f, 1f, Bvr2Time.Scale);
             float push = swimmer && swimmer.input ? Mathf.Clamp01(swimmer.input.Move.magnitude + Mathf.Abs(swimmer.input.Vertical)) : 0f;
-            thrust.volume = Mathf.MoveTowards(thrust.volume, push * 0.32f * master + (swimmer && swimmer.Boosting ? 0.3f : 0), dt * 2.5f);
-            thrust.pitch = 0.9f + push * 0.25f + (swimmer && swimmer.Boosting ? 0.35f : 0);
+            // the swim swish follows how hard you push and how fast you go (a dash lifts it a little, the dash sound does the rest)
+            float sp01 = Mathf.InverseLerp(0.5f, 9f, speed);
+            thrust.volume = Mathf.MoveTowards(thrust.volume, (push * 0.26f + sp01 * 0.22f) * master + (swimmer && swimmer.Boosting ? 0.15f : 0), dt * 2.5f);
+            thrust.pitch = 0.88f + push * 0.12f + sp01 * 0.22f + (swimmer && swimmer.Boosting ? 0.12f : 0);
             scan.volume = Mathf.MoveTowards(scan.volume, ScanLevel > 0 ? 0.35f * master : 0, dt * 3f); scan.pitch = 0.8f + ScanLevel * 0.7f;
             field.volume = Mathf.MoveTowards(field.volume, FieldLevel > 0 ? 0.4f * master : 0, dt * 3f); field.pitch = 0.75f + FieldLevel * 0.5f;
             // crossfade music

@@ -186,10 +186,10 @@ namespace BiologyVR.V2.Editor
             var fx = Child<Bvr2Fx>(gameGo, "FX"); game.fx = fx; fx.quadMesh = quad; fx.ringMesh = torusThick; fx.sparkMaterial = spark; fx.ringMaterial = glowMat; fx.beamMaterial = beamMat;
             var sound = Child<Bvr2Audio>(gameGo, "Audio"); game.sound = sound; sound.organism = game.organism; sound.swimmer = swimmer;
             sound.heartThump = Clip(Root + "/Audio/BVR2_HeartThump.wav"); sound.heartLoop = Clip(GameFeelAudio + "/Amb_Heartbeat_72.wav");
-            sound.flowLoop = Clip(GameFeelAudio + "/Amb_BloodFlow_Loop.wav"); sound.musicCalm = Clip(GameFeelAudio + "/Mus_Calm_Pad_Loop.wav");
+            sound.flowLoop = Clip(Root + "/Audio/BVR2_Flow_Loop.wav"); sound.musicCalm = Clip(GameFeelAudio + "/Mus_Calm_Pad_Loop.wav"); // flow: 09.11 softer, warmer stream
             sound.musicTension = Clip(GameFeelAudio + "/Mus_Tension_Loop.wav"); sound.musicRecovery = Clip(GameFeelAudio + "/Mus_Recovery_Pad_Loop.wav");
             sound.scanLoop = Clip(GameFeelAudio + "/SFX_Scan_Loop.wav"); sound.fieldLoop = Clip(GameFeelAudio + "/SFX_Field_Loop.wav");
-            sound.thrustLoop = Clip(Root + "/Audio/BVR2_Thrust_Loop.wav"); sound.ambienceLoop = Clip(Root + "/Audio/BVR2_Ambience_Loop.wav");
+            sound.thrustLoop = Clip(Root + "/Audio/BVR2_Swim_Loop.wav"); sound.ambienceLoop = Clip(Root + "/Audio/BVR2_Ambience_Loop.wav"); // thrust: 09.11 a liquid swish instead of the hiss
             sound.clips = AssetDatabase.FindAssets("t:AudioClip", new[] { GameFeelAudio, Root + "/Audio" }).Select(AssetDatabase.GUIDToAssetPath).Where(p => !p.Contains("/Voice/")).Select(p => AssetDatabase.LoadAssetAtPath<AudioClip>(p)).Where(c => c).ToList(); // the professor's lines live in the voice bank
 
             // HUD
@@ -257,6 +257,15 @@ namespace BiologyVR.V2.Editor
             sync.rig = rig; sync.immune = immune; sync.fx = fx; sync.audioDirector = sound; sync.swimmer = swimmer;
             sync.hideWhileSynced = new[] { scanner.gameObject, bio.gameObject }; sync.blobMesh = whiteMesh; sync.blobMaterial = macroMat;
             var trailMat = Mat("Sync_Trail", "BVR2/Trail"); trailMat.SetColor("_Color", new Color(1f, 1f, 1f, 0.8f)); trailMat.SetFloat("_Intensity", 1.3f); sync.trailMaterial = trailMat;
+            // 09.11: the chapter 3 defence line (Beat Saber style) and the chapter 5 antibody blaster
+            var rhythm = playerGo.AddComponent<Bvr2Rhythm>(); game.rhythm = rhythm;
+            rhythm.rig = rig; rhythm.input = input; rhythm.organism = game.organism; rhythm.fx = fx; rhythm.audioDirector = sound;
+            rhythm.hideWhileActive = new[] { scanner.gameObject, bio.gameObject };
+            rhythm.virusMesh = virusMesh; rhythm.halfAMesh = virusHalfA; rhythm.halfBMesh = virusHalfB; rhythm.cellMesh = redMesh; rhythm.ringMesh = torusThick; rhythm.quadMesh = quad; rhythm.blobMesh = whiteMesh;
+            rhythm.virusMaterial = virusMat; rhythm.cellMaterial = cellRed; rhythm.glowMaterial = glowMat; rhythm.trailMaterial = trailMat; rhythm.blobMaterial = macroMat;
+            var blaster = bio.gameObject.AddComponent<Bvr2Blaster>(); game.blaster = blaster;
+            blaster.rig = rig; blaster.input = input; blaster.immune = immune; blaster.fx = fx; blaster.audioDirector = sound; blaster.tip = bio.tip; blaster.model = bio.transform;
+            blaster.boltMesh = sphere; blaster.quadMesh = quad; blaster.glowMaterial = glowMat; blaster.trailMaterial = trailMat;
             var ch3 = Child<Bvr2Chapter3>(gameGo, "Chapter 3 · Первый контакт"); ch3.game = game;
             VirusExhibit(ch3, virusHalfA, virusHalfB, virusMat, sphere, torus, rnaMat, gateMat, props3);
 
@@ -353,8 +362,10 @@ namespace BiologyVR.V2.Editor
             // scan target for the plaque itself (the bump is drawn by the wall shader)
             var proxy = new GameObject("Plaque Scan Proxy"); proxy.transform.SetParent(parent, false);
             proxy.transform.position = v.PointAt(a.s, v.Radius(a.s) - a.height * 0.2f, a.angleDeg);
-            var sc = proxy.AddComponent<SphereCollider>(); sc.radius = a.height * 0.75f;
-            var ps = proxy.AddComponent<Bvr2Scannable>(); ps.codexId = "plaque"; ps.displayName = "Бляшка"; ps.scanSeconds = 1.2f; ch.plaqueScan = ps;
+            // 11.11: the scan target covers the whole bump (18 × 13 m), not a sphere at its crest — aiming at the
+            // flank of the plaque used to miss and the scan "didn't start"
+            proxy.AddComponent<MeshCollider>().sharedMesh = SaveMesh(PlaqueSurface(v, a, proxy.transform, 0.15f), "PlaqueScanSurface");
+            var ps = proxy.AddComponent<Bvr2Scannable>(); ps.codexId = "plaque"; ps.displayName = "Бляшка"; ps.scanSeconds = 0.9f; ch.plaqueScan = ps;
             // lipid windows on the plaque surface
             float[] dsList = { -0.55f, -0.1f, 0.4f, -0.35f, 0.15f, 0.6f }; float[] daList = { -0.35f, 0.3f, -0.2f, 0.05f, -0.45f, 0.35f };
             for (int i = 0; i < 6; i++)
@@ -666,6 +677,33 @@ namespace BiologyVR.V2.Editor
             GlowObject(name, mesh, mat, parent);
         }
 
+        /// <summary>A two-sided sheet lying on the plaque's surface (lifted a little into the lumen), in the
+        /// proxy's local space — the plaque bump itself is drawn by the wall shader and has no collider.</summary>
+        static Mesh PlaqueSurface(Bvr2Vessel v, Bvr2Vessel.Plaque pl, Transform space, float lift)
+        {
+            const int ns = 18, na = 12;
+            var verts = new List<Vector3>(); var tris = new List<int>();
+            for (int i = 0; i <= ns; i++)
+                for (int j = 0; j <= na; j++)
+                {
+                    float s = pl.s + Mathf.Lerp(-pl.halfLength, pl.halfLength, i / (float)ns);
+                    float ang = pl.angleDeg + Mathf.Lerp(-pl.halfAngleDeg, pl.halfAngleDeg, j / (float)na);
+                    verts.Add(space.InverseTransformPoint(v.SurfacePoint(s, ang, lift)));
+                }
+            // wind the triangles to face the lumen (raycasts hit front faces only)
+            Vector3 n0 = Vector3.Cross(verts[na + 1] - verts[0], verts[1] - verts[0]);
+            Vector3 toCentre = space.InverseTransformPoint(v.Centre(pl.s)) - verts[(ns / 2) * (na + 1) + na / 2];
+            bool flip = Vector3.Dot(n0, toCentre) < 0;
+            for (int i = 0; i < ns; i++)
+                for (int j = 0; j < na; j++)
+                {
+                    int a = i * (na + 1) + j, b = a + 1, c = a + na + 1, d = c + 1;
+                    if (!flip) tris.AddRange(new[] { a, c, b, b, c, d }); else tris.AddRange(new[] { a, b, c, b, d, c });
+                }
+            var m = new Mesh { name = "BVR2_PlaqueScanSurface" }; m.SetVertices(verts); m.SetTriangles(tris, 0); m.RecalculateBounds(); m.RecalculateNormals();
+            return m;
+        }
+
         static Bvr2Scannable Layer(string title, string id, float r0, float r1, float length, float zCentre, float halfAngle, Material mat, Transform parent)
         {
             var mesh = SaveMesh(Bvr2Meshes.Shell(r0, r1, length, -halfAngle, halfAngle, 28, "BVR2_CutLayer_" + id), "CutLayer_" + id); // new asset names: the old exhibit meshes are not rewritten in place
@@ -734,6 +772,7 @@ namespace BiologyVR.V2.Editor
             ch.profCapsule = Spot("Prof Spot · capsule door", new Vector3(-2.15f, 0, 0.85f));
             ch.labLight = null; // the room is lit in its shader (Bvr2LabLighting), no realtime light
             Bvr2LabDressing.Build(root, room, font); // warm palette, lamps, shelves, plants, screens, bench clutter (concept art)
+            Debug.Log("[BVR2] " + Bvr2LabImport.ApplyOutlines()); // Flat Kit-style outlines as in the source lab
             Debug.Log("[BVR2] " + Bvr2HoloFx.LabFx(root, Bvr2LabDressing.PendantLamps, Bvr2LabDressing.BubbleSpots, Bvr2LabDressing.TubeSpots)); // dust, light shafts, bubbles
             root.gameObject.SetActive(false);
         }

@@ -247,12 +247,12 @@ namespace BiologyVR.V2
             Stars = 1 + (CorrectPredictions > 0 ? 1 : 0) + (Read >= 6 ? 1 : 0);
             board = FinalBoard();
             yield return BoardIn(board);
-            yield return Say("Ты видел изнутри, как организм держит равновесие. Спасибо, коллега!", Mood.Smile);
+            yield return Say("Ты видел изнутри, как организм держит равновесие. Не каждый профессор может этим похвастаться. Спасибо, коллега!", Mood.Smile);
             yield return WaitContinue();
             yield return BoardOut(board);
             if (autoplay) game.question.ForcedChoice = 0;
             yield return game.question.Ask("Что такое гомеостаз?", new[] { "постоянство внутренней среды организма", "быстрый рост клеток", "свёртывание крови" }, 0, "ПРОВЕРЬ СЕБЯ");
-            yield return Say(game.question.LastChoice == 0 ? "Верно. И держится оно не само — его всё время поддерживает весь организм." : "Гомеостаз — это постоянство внутренней среды: температуры, давления, состава крови.", Mood.Neutral);
+            yield return Say(game.question.LastChoice == 0 ? "Точно подмечено! Постоянство не держится само — его каждую секунду поддерживает весь организм." : "Гомеостаз — это постоянство внутренней среды: температуры, давления, состава крови.", Mood.Neutral);
             Finished = true;
             Objective("Путешествие завершено");
             if (autoplay) yield break;

@@ -43,6 +43,12 @@ namespace BiologyVR.V2
         public float localConductance => fieldConductance * lesionConductance;
         /// <summary>Extra heart drive requested by a scenario (stress, alarm), bpm.</summary>
         public float stressDrive;
+        [Tooltip("> 0: the heart beats exactly at this rate (the rhythm battle paces it, so every thump is a note arriving).")]
+        public float pacedRate;
+        /// <summary>Pace the heart at a fixed rate (0 = back to the normal regulation).</summary>
+        public void Pace(float bpm) { pacedRate = bpm; if (bpm > 0) heartRate = bpm; }
+        /// <summary>Shift the cardiac phase so that a beat falls exactly <paramref name="beatsUntilBeat"/> beats from now.</summary>
+        public void AlignBeat(float beatsUntilBeat) { HeartPhase = Mathf.Floor(HeartPhase) + Mathf.Repeat(-beatsUntilBeat, 1f); }
 
         public float HeartPhase { get; private set; }
         public float Pulse { get; private set; }
@@ -61,7 +67,7 @@ namespace BiologyVR.V2
         public void ResetState()
         {
             heartRate = baseHeartRate; strokeVolume = baseStrokeVolume; systemicResistance = 1f; fieldConductance = 1f; lesionConductance = 1f;
-            stressDrive = 0; spo2 = 98f; temperature = 36.6f; viralLoad = 0; bloodVolume = 5f; leakRate = 0; refillRate = 0; map = baseMap; HeartPhase = 0; Beats = 0;
+            stressDrive = 0; pacedRate = 0; spo2 = 98f; temperature = 36.6f; viralLoad = 0; bloodVolume = 5f; leakRate = 0; refillRate = 0; map = baseMap; HeartPhase = 0; Beats = 0;
             Recompute();
         }
 
@@ -100,6 +106,7 @@ namespace BiologyVR.V2
             // Baroreflex: heart speeds up when pressure falls, slows when it rises.
             float targetHr = baseHeartRate + (baseMap - map) * baroGain + stressDrive + (temperature - 36.6f) * 10f;
             heartRate = Mathf.Clamp(Mathf.Lerp(heartRate, targetHr, dt * 0.5f), 45f, 175f);
+            if (pacedRate > 0) heartRate = pacedRate;
             // Fever: the body heats up while infected cells release signals (pyrogens).
             if (feverFromVirus) temperature = Mathf.Lerp(temperature, 36.6f + 2.8f * viralLoad, dt * 0.25f);
             // Downstream tissue oxygen: falls when the local flow is poor.

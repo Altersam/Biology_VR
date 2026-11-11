@@ -1,10 +1,10 @@
 {
-  "version": "0.14.0",
+  "version": "0.16.0",
   "unity": "6000.1.9f1",
-  "art": "Biology VR: title screen and main menu with pause and saved progress; lab prologue (SecVarLab room, patient hologram, new tools) + six chapters in one artery (flow, plaque, first contact, wound, focus, homeostasis); voiced professor with subtitles and lip sync",
-  "updated_utc": "2026-11-04T16:36:33.651966+00:00",
+  "art": "Biology VR: title screen and main menu with pause and saved progress; lab prologue (SecVarLab room with Flat Kit-style outlines, patient hologram, new tools) + six chapters in one artery (flow, plaque, first contact with a Beat Saber-style defence line fought with the phagocyte hands, wound, focus with an antibody shooter, homeostasis); voiced professor with gestures, facial reactions, subtitles and lip sync; live voice recordings (VO_*.mp3) replace the synthesis automatically",
+  "updated_utc": "2026-11-11T09:39:51.088870+00:00",
   "webgl_version": "0.10.0",
-  "android_release_version": "0.14.0",
+  "android_release_version": "0.16.0",
   "releases": [
     {
       "file": "BiologyVR_MetaQuest.apk",
@@ -191,11 +191,33 @@
       "device": "Meta Quest 2 / Pro / 3 / 3S",
       "tag": "v0.14.0",
       "headset_verified": false
+    },
+    {
+      "file": "BiologyVR2_Pico4_v0.16.0.apk",
+      "bytes": 72153493,
+      "sha256": "ce4e7256ba17bff181104358ff43726d440e99488b1e7f9ca1300e5af18ce900",
+      "version": "0.16.0",
+      "version_code": 17,
+      "application_id": "com.biologyvr.biologyvr2",
+      "device": "PICO 4 / PICO 4 Enterprise",
+      "tag": "v0.16.0",
+      "headset_verified": false
+    },
+    {
+      "file": "BiologyVR2_MetaQuest_v0.16.0.apk",
+      "bytes": 71269274,
+      "sha256": "86f7dda8a80d11e10f14efe548cbfc5b20b6e94de522e02c2a6fb802f3130e38",
+      "version": "0.16.0",
+      "version_code": 17,
+      "application_id": "com.biologyvr.biologyvr2",
+      "device": "Meta Quest 2 / Pro / 3 / 3S",
+      "tag": "v0.16.0",
+      "headset_verified": false
     }
   ],
-  "pico_release_version": "0.14.0",
-  "quest_release_version": "0.14.0",
-  "android_version_code": 15,
+  "pico_release_version": "0.16.0",
+  "quest_release_version": "0.16.0",
+  "android_version_code": 17,
   "product": "Biology VR",
   "android_application_id": "com.biologyvr.biologyvr2",
   "previous_android_application_id": "com.biologyvr.arteryjourney",

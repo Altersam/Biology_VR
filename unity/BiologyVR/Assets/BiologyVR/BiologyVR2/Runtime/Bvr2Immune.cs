@@ -157,6 +157,18 @@ namespace BiologyVR.V2
             OnGlance?.Invoke(v);
         }
 
+        /// <summary>The infected spot closest to an aiming ray (within maxAngle degrees and range metres), for ranged strikes.</summary>
+        public Vector3? SpotAlongRay(Vector3 origin, Vector3 dir, float maxAngle, float range)
+        {
+            Vector3? best = null; float ba = maxAngle;
+            foreach (var sp in spots)
+            {
+                if (!sp.t) continue; Vector3 to = sp.t.position - origin; if (to.sqrMagnitude > range * range) continue;
+                float a = Vector3.Angle(dir, to); if (a < ba) { ba = a; best = sp.t.position; }
+            }
+            return best;
+        }
+
         public Vector3? NearestSpot(Vector3 p, float radius)
         {
             Vector3? best = null; float bd = radius * radius;

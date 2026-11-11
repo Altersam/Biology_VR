@@ -164,8 +164,8 @@ namespace BiologyVR.V2
             // x-ray: the lipid core lights up under the cap while the knowledge moment plays
             StartCoroutine(Reveal(0, 1f, 6f));
             yield return WaitKnowledge();
-            yield return Say("На бляшке сидит странная клетка. Отсканируй и её.", Mood.Neutral);
-            Objective("Отсканируй клетку на бляшке");
+            yield return Say("Видишь на бляшке белую клетку в жёлтых каплях? Отсканируй её.", Mood.Neutral);
+            Objective("Отсканируй белую клетку с каплями жира");
             while (!game.codex.Has("foam"))
             {
                 if (autoplay && foamCell) game.scanner.ForceScan("foam", foamCell.transform.position);
@@ -179,7 +179,7 @@ namespace BiologyVR.V2
             if (autoplay) game.question.ForcedChoice = 1;
             yield return game.question.Ask("Если покрышка бляшки порвётся, что произойдёт?", new[] { "кровь вытечет из сосуда", "на разрыве вырастет тромб", "бляшка сразу исчезнет" }, 1);
             bool right = game.question.LastChoice == 1; if (right) CorrectPredictions++;
-            yield return Say(right ? "Верно. На разрыве сразу начнёт расти тромб — поэтому покрышку надо беречь." : "Нет — кровь из сосуда не выйдет. А вот на разрыве вырастет тромб. Поэтому покрышку надо беречь.", right ? Mood.Smile : Mood.Neutral);
+            yield return Say(right ? "В яблочко. На разрыве тут же начнёт расти тромб — поэтому тонкую покрышку надо беречь как зеницу ока." : "Нет — кровь из сосуда не выйдет. А вот на разрыве вырастет тромб. Поэтому покрышку надо беречь.", right ? Mood.Smile : Mood.Neutral);
         }
 
         IEnumerator Reveal(int plaque, float to, float seconds)
@@ -229,7 +229,7 @@ namespace BiologyVR.V2
             while (Melted < lipids.Count && CapIntegrity > 0.01f)
             {
                 Hud.SetObjective($"Растопи жир Импульсом: {Melted}/{lipids.Count}  ·  покрышка {Mathf.RoundToInt(CapIntegrity * 100)} %");
-                if (game.abilities.Current != Bvr2Abilities.Mode.Impulse && Time.frameCount % 120 == 0) Hud.Toast(C("B — включить Импульс", "Q — включить Импульс"), Bvr2Style.TextDim, 1.2f);
+                if (game.abilities.Current != Bvr2Abilities.Mode.Impulse) AbilityNudge("B — включить Импульс", "Q — включить Импульс");
                 if (CapHits > 0 && !warnedClosed) { warnedClosed = true; Prof.Say("Окно было закрыто — Импульс ударил в покрышку! Дождись, пока пройдёт пульсовая волна.", Mood.Serious); }
                 if (CapIntegrity < 0.4f && !warnedCrack) { warnedCrack = true; Prof.Say("Покрышка трещит! Ещё одна ошибка — и она лопнет.", Mood.Surprised); }
                 if (autoplay)
@@ -324,13 +324,13 @@ namespace BiologyVR.V2
             thrombus.transform.position = crest - inward * 0.2f; thrombus.transform.rotation = Quaternion.LookRotation(inward);
             thrombus.growth = 0; thrombus.dissolve = 0; thrombus.gameObject.SetActive(true);
             for (int i = 0; i < 18; i++) game.blood.Inject(CellKind.Platelet, Random.Range(-6f, 2f) + (pl.s - game.PlayerS), Random.Range(0.4f, 0.9f), pl.angleDeg + Random.Range(-40f, 40f));
-            Objective("Отсканируй то, что растёт на разрыве");
+            Objective("Отсканируй сгусток на разрыве");
             Prompt("Левый курок — сканировать", "ПКМ / F — сканировать");
-            Prof.Say("Смотри: на разрыв слетаются тромбоциты. Отсканируй, что там растёт!", Mood.Surprised);
-            float grow = 0;
+            Prof.Say("Смотри: на разрыв слетаются тромбоциты, растёт сгусток. Отсканируй его!", Mood.Surprised);
+            float grow = 0.25f; // visible at once: there must be something to aim the scanner at
             while (!game.codex.Has("thrombus"))
             {
-                grow = Mathf.Min(1f, grow + Time.unscaledDeltaTime / 6f); thrombus.growth = grow;
+                grow = Mathf.Min(1f, grow + Time.unscaledDeltaTime / 4f); thrombus.growth = grow;
                 if (autoplay && grow > 0.3f) game.scanner.ForceScan("thrombus", thrombus.transform.position);
                 Hud.SetCompass(thrombus.transform.position, "разрыв");
                 yield return null;
@@ -459,12 +459,12 @@ namespace BiologyVR.V2
             board = ShowBoard("ГЛАВА 2 · БЛЯШКА — ПРОЙДЕНА", Stars, heads, bodies, why);
             Prof.Present(board.position, 12f, 1f, 1.05f);
             yield return BoardIn(board);
-            yield return Say(Stars == 3 ? "Ювелирная работа! Три звезды." : "Справился! Пройди ещё раз, чтобы собрать все звёзды.", Mood.Smile);
+            yield return Say(Stars == 3 ? "Три звезды! Хирурги бы аплодировали — работа ювелирная." : "Артерия спасена! А недостающие звёзды можно добрать во втором заходе.", Mood.Smile);
             yield return WaitContinue();
             yield return BoardOut(board);
             if (autoplay) game.question.ForcedChoice = 0;
             yield return game.question.Ask("Почему эмбол опасен?", new[] { "закупоривает сосуд — ткани без кислорода", "ускоряет кровоток", "разрушает эритроциты" }, 0, "ПРОВЕРЬ СЕБЯ");
-            yield return Say(game.question.LastChoice == 0 ? "Точно. Поэтому при инфаркте и инсульте счёт идёт на минуты." : "Главное другое: эмбол закупоривает сосуд, и ткани остаются без кислорода.", Mood.Neutral);
+            yield return Say(game.question.LastChoice == 0 ? "Именно. Поэтому при инфаркте и инсульте врачи считают каждую минуту." : "Главное другое: эмбол закупоривает сосуд, и ткани остаются без кислорода.", Mood.Neutral);
             Finished = true;
             Objective("Глава 2 пройдена");
             if (autoplay) yield break;
@@ -474,6 +474,17 @@ namespace BiologyVR.V2
 
         // ---------------- debug hooks -------------------------------------------------------
         public void DebugAnchor() { if (anchorPad && anchorPad.gameObject.activeInHierarchy) { var p = anchorPad.position; game.swimmer.Teleport(p + (Crest(0) - p).normalized * -1f, (Crest(0) - p).normalized); game.swimmer.AttachTo(anchorPad); } }
+        /// <summary>Tests: stand in the lumen 7 m upstream of the plaque, aim the scanner at a point of the bump
+        /// (fractions of its half-length / half-angle) and hold the scan trigger (virtual input).</summary>
+        public void DebugAimPlaque(float sFrac, float angFrac)
+        {
+            var a = V.plaques[0];
+            if (Vector3.Distance(game.Head, Crest(0)) > 12f) game.swimmer.Teleport(V.Centre(a.s - 7f), V.Tangent(a.s));
+            Vector3 p = V.SurfacePoint(a.s + sFrac * a.halfLength, a.angleDeg + angFrac * a.halfAngleDeg, 0f);
+            game.rig.LookAt(p);
+            var v = game.input.Virtual; v.active = true; v.scan = true; game.input.Virtual = v;
+        }
+        public void DebugReleaseScan() { var v = game.input.Virtual; v.scan = false; v.active = false; game.input.Virtual = v; }
         public void DebugScan(string id) { game.scanner.ForceScan(id, game.Head + game.rig.head.transform.forward * 2f); }
         public void DebugChoose(int option) { game.question.ForcedChoice = option; }
         public void DebugLookAtPlaque(int i) { game.rig.LookAt(Crest(Mathf.Clamp(i, 0, 1))); }

@@ -182,7 +182,7 @@ namespace BiologyVR.V2
             if (autoplay) game.question.ForcedChoice = 0;
             yield return game.question.Ask("Что организм сделает первым делом?", new[] { "сожмёт повреждённый сосуд", "сразу зарастит стенку", "поднимет температуру" }, 0);
             bool right = game.question.LastChoice == 0; if (right) CorrectPredictions++;
-            yield return Say(right ? "Верно — спазм. Сделаем так же." : "Первым делом — спазм: мышцы сжимают сосуд. Сделаем так же.", right ? Mood.Smile : Mood.Neutral);
+            yield return Say(right ? "Да! Первым делом — спазм. Повторим за организмом." : "Первым делом — спазм: мышцы сжимают сосуд. Сделаем так же.", right ? Mood.Smile : Mood.Neutral);
         }
 
         IEnumerator Spasm()
@@ -191,7 +191,7 @@ namespace BiologyVR.V2
             var f = game.field;
             f.unlocked = true; f.Activate(wound.s, 12f); f.scenarioFactor = 1f;
             wound.leakScale = 0.6f;
-            Objective("Сожми сосуд полем");
+            Objective("Спазм сосуда");
             Prompt("Зажми оба хвата и сведи руки — сжать", "Колесо вниз / Z — сжать сосуд");
             yield return Say("Сожми сосуд полем — так делают его мышцы.", Mood.Neutral);
             float held = 0;
@@ -199,7 +199,7 @@ namespace BiologyVR.V2
             {
                 if (autoplay) f.SetFactor(0.72f);
                 if (f.Effective <= 0.8f) held += Time.unscaledDeltaTime;
-                Hud.SetObjective($"Сожми сосуд полем  ·  просвет {Mathf.RoundToInt(f.Effective * 100)} %  ·  утечка {Mathf.RoundToInt(wound.Leak * Mathf.Clamp(game.organism.fieldConductance, 0.15f, 1.5f) * 100)} %");
+                Hud.SetObjective($"Спазм сосуда  ·  просвет {Mathf.RoundToInt(f.Effective * 100)} %  ·  утечка {Mathf.RoundToInt(wound.Leak * Mathf.Clamp(game.organism.fieldConductance, 0.15f, 1.5f) * 100)} %");
                 yield return null;
             }
             NoPrompt();
@@ -233,7 +233,7 @@ namespace BiologyVR.V2
                 int sealedNow = wound.SealedCount;
                 Hud.SetObjective($"Закрой разрыв пробкой: {sealedNow}/{wound.patches.Count}  ·  утечка {Mathf.RoundToInt(wound.Leak * 100)} %");
                 if (sealedNow >= 1 && !game.codex.Has("plug")) game.Reveal("plug", wound.Centre);
-                if (game.abilities.Current != Bvr2Abilities.Mode.Factor && Time.frameCount % 120 == 0) Hud.Toast(C("B — включить Фактор", "Q — включить Фактор"), Bvr2Style.TextDim, 1.2f);
+                if (game.abilities.Current != Bvr2Abilities.Mode.Factor) AbilityNudge("B — включить Фактор", "Q — включить Фактор");
                 Bvr2Wound.Patch next = null;
                 foreach (var p in wound.patches) if (!p.Sealed && !p.IsCentre) { next = p; break; }
                 if (next == null) foreach (var p in wound.patches) if (!p.Sealed) { next = p; break; }
@@ -412,7 +412,7 @@ namespace BiologyVR.V2
             while (wound.FibrinProgress < 1f)
             {
                 Hud.SetObjective($"Прошей пробку фибрином: {Mathf.RoundToInt(Mathf.Clamp01(wound.FibrinProgress) * 100)} %  ·  нитей {wound.FibrinThreads}");
-                if (game.abilities.Current != Bvr2Abilities.Mode.Factor && Time.frameCount % 120 == 0) Hud.Toast(C("B — включить Фактор", "Q — включить Фактор"), Bvr2Style.TextDim, 1.2f);
+                if (game.abilities.Current != Bvr2Abilities.Mode.Factor) AbilityNudge("B — включить Фактор", "Q — включить Фактор");
                 if (autoplay) { autoT += Time.unscaledDeltaTime; if (autoT > 0.15f) { autoT = 0; autoN++; fac.Lay(Mathf.Sin(autoN * 1.7f) * 0.7f, Mathf.Sin(autoN * 2.9f + 1f) * 0.7f); } }
                 if (ShockNow) { yield return Rollback(startVolume); wound.ClearFibrin(); }
                 yield return null;
@@ -444,7 +444,7 @@ namespace BiologyVR.V2
                 foreach (var c in wound.strays) if (c && c.Alive) { float d = Vector3.Distance(c.transform.position, game.Head); if (d < bd) { bd = d; near = c; } }
                 Hud.SetObjective($"Срежь лишние сгустки: осталось {wound.AliveStrays}  ·  просвет {Mathf.RoundToInt(wound.StrayConductance * 100)} %");
                 Hud.SetCompass(near ? near.transform.position : (Vector3?)null, "тромб");
-                if (game.abilities.Current != Bvr2Abilities.Mode.Impulse && Time.frameCount % 120 == 0) Hud.Toast(C("B — включить Импульс", "Q — включить Импульс"), Bvr2Style.TextDim, 1.2f);
+                if (game.abilities.Current != Bvr2Abilities.Mode.Impulse) AbilityNudge("B — включить Импульс", "Q — включить Импульс");
                 if (autoplay && near)
                 {
                     autoT += Time.unscaledDeltaTime;
@@ -526,12 +526,12 @@ namespace BiologyVR.V2
             string why = $"★ глава пройдена   {(safeStar ? "★" : "☆")} без шока, потеряно меньше 1 л (было {lost:0.0} л)   {(cleanStar ? "★" : "☆")} чисто: без сорванных пробок, лишних тромбов и ошибок в каскаде";
             board = ShowBoard("ГЛАВА 4 · ПРОРЫВ — ПРОЙДЕНА", Stars, heads, bodies, why);
             yield return BoardIn(board);
-            yield return Say(Stars == 3 ? "Безупречно! Так работает настоящий гемостаз." : "Рана закрыта! Пройди ещё раз, чтобы собрать все звёзды.", Mood.Smile);
+            yield return Say(Stars == 3 ? "Три звезды! Гемостаз как по учебнику — только этот учебник ты написал руками." : "Рана закрыта, пациент благодарит. Звёзды можно добрать — если хочется идеала.", Mood.Smile);
             yield return WaitContinue();
             yield return BoardOut(board);
             if (autoplay) game.question.ForcedChoice = 0;
             yield return game.question.Ask("Какой белок образует нити сгустка?", new[] { "фибрин (из фибриногена)", "гемоглобин", "коллаген" }, 0, "ПРОВЕРЬ СЕБЯ");
-            yield return Say(game.question.LastChoice == 0 ? "Точно. Тромбин превращает фибриноген в фибрин." : "Нет: нити сгустка — это фибрин. Его делает тромбин из фибриногена.", Mood.Neutral);
+            yield return Say(game.question.LastChoice == 0 ? "Именно: тромбин превращает фибриноген в нити фибрина." : "Нет: нити сгустка — это фибрин. Его делает тромбин из фибриногена.", Mood.Neutral);
             Finished = true;
             Objective("Глава 4 пройдена");
             o.refillRate = 0.6f;

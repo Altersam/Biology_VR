@@ -54,11 +54,53 @@ namespace BiologyVR.V2
 
         IEnumerator RunWrapper() { yield return Run(); run = null; }
 
+        // ---------------- stuck helper (09.11) -----------------------------------------------
+        // If the objective has not changed for a while (nothing happens), the hint is repeated in the middle of
+        // the view and the professor nudges — so a player never stands wondering what to do.
+        string lastObjective = ""; float lastChange, lastNudge = -100f;
+        protected virtual float NudgeAfter => 24f;
+
+        void LateUpdate()
+        {
+            if (!Running || autoplay || Bvr2Pause.Active || !game || !Hud) return;
+            float now = Time.unscaledTime;
+            string o = Hud.Objective;
+            if (o != lastObjective) { lastObjective = o; lastChange = now; return; }
+            bool idle = !Prof.Busy && !game.KnowledgeBusy && !(game.question && game.question.Showing) && !string.IsNullOrEmpty(Hud.Prompt);
+            if (!idle) { lastChange = Mathf.Max(lastChange, now - NudgeAfter * 0.5f); return; }
+            if (now - lastChange > NudgeAfter && now - lastNudge > 45f)
+            {
+                lastNudge = now; lastChange = now;
+                Hud.PulsePrompt(5f); // the prompt itself lights up — no toast repeating the same words
+                if (Hud.CompassActive) Hud.PulseCompass(5f);
+                Prof.Bark(Hint() ?? Pick("Подсказка мигает перед глазами.", "Не спеши. Посмотри на подсказку — она подсвечена.", "Хм… Подскажу: смотри на мигающую подсказку."), Reaction.Think);
+            }
+        }
+
+        /// <summary>A spoken hint for the current step (chapters may override); null = a generic one.</summary>
+        protected virtual string Hint() => null;
+
         protected abstract IEnumerator Run();
         protected abstract void ResetProps();
 
         // ---------------- helpers -----------------------------------------------------------
         protected string C(string vr, string pc) => XR ? vr : pc;
+        /// <summary>One of several phrasings, at random (short professor reactions).</summary>
+        protected static string Pick(params string[] options)
+        {
+            // never the same short reaction twice in a row
+            string s = options[Random.Range(0, options.Length)];
+            if (options.Length > 1 && s == lastPick) s = options[(System.Array.IndexOf(options, s) + 1 + Random.Range(0, options.Length - 1)) % options.Length];
+            return lastPick = s;
+        }
+        static string lastPick;
+        float lastAbilityNudge = -100f;
+        /// <summary>A short reminder to switch the ability — at most every 10 s, not every couple of frames.</summary>
+        protected void AbilityNudge(string vr, string pc)
+        {
+            if (autoplay || Time.unscaledTime - lastAbilityNudge < 10f) return;
+            lastAbilityNudge = Time.unscaledTime; Hud.Toast(C(vr, pc), Bvr2Style.TextDim, 1.8f);
+        }
         protected void Objective(string text) { Step = text; Hud.SetObjective(text); }
         protected void Prompt(string vr, string pc) { Hud.SetPrompt(C(vr, pc)); }
         protected void NoPrompt() { Hud.SetPrompt(""); }
@@ -83,7 +125,7 @@ namespace BiologyVR.V2
             game.swimmer.externalPull = Vector3.zero; game.organism.leakRate = 0; game.blood.ClearSink();
             game.field.Deactivate(); game.field.scenarioFactor = 1f; game.field.SetFactor(1f); game.field.debugGrab = false;
             game.organism.stressDrive = 0;
-            Hud.SetCompass(null, null); Hud.SetPrompt(""); Hud.SetObjective(""); Hud.TopHidden = false; Prof.Interrupt(); Prof.LeaveStage();
+            Hud.SetCompass(null, null); Hud.SetPrompt(""); Hud.SetObjective(""); Hud.TopHidden = false; Hud.CommCompact = false; Prof.Interrupt(); Prof.LeaveStage();
             if (game.question) game.question.Cancel();
             game.CancelKnowledge();
             Bvr2Environment.Current?.SetFocus(false); game.blood.ClearFocus();

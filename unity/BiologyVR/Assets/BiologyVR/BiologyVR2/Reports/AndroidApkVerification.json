@@ -1,18 +1,18 @@
 {
-  "utc": "2026-11-04T16:35:27.093540+00:00",
-  "version": "0.14.0",
-  "version_code": 15,
+  "utc": "2026-11-11T09:36:41.525196+00:00",
+  "version": "0.16.0",
+  "version_code": 17,
   "application_id": "com.biologyvr.biologyvr2",
-  "tools": "androguard 4.1 (manifest, label «Biology VR»), apksigtool (APK Signature Scheme v2), zip listing (one scene: level0, zip CRC), IL2CPP metadata (wall cut, main menu, virus reach code present)",
+  "tools": "androguard 4.1 (manifest, label «Biology VR»), APK Signature Scheme v2/v3, zip listing (one scene: level0, zip CRC), IL2CPP metadata (AbilityNudge, DistanceToSegment, Assist, DebugReact, Bvr2Rhythm, PulsePrompt present), shared assets (BVR2/LabToon, new voice lines VO_Chapter3_024/025), SHA-256 equal to Reports/AndroidBuild.json",
   "passed": true,
   "apks": [
     {
-      "file": "BiologyVR2_Pico4_v0.14.0.apk",
-      "bytes": 71425589,
-      "sha256": "ba71a92e8c0582645f018bc4f2f6b46729c6737992b659013a5d27aac1e06769",
+      "file": "BiologyVR2_Pico4_v0.16.0.apk",
+      "bytes": 72153493,
+      "sha256": "ce4e7256ba17bff181104358ff43726d440e99488b1e7f9ca1300e5af18ce900",
       "package": "com.biologyvr.biologyvr2",
-      "versionName": "0.14.0",
-      "versionCode": "15",
+      "versionName": "0.16.0",
+      "versionCode": "17",
       "label": "Biology VR",
       "minSdk": "29",
       "targetSdk": "34",
@@ -53,18 +53,20 @@
         "pico_sdk_manifest": true,
         "zip_crc": true,
         "one_scene_level0": true,
-        "signature_v2_apksigtool": true,
-        "new_code_present": true
+        "new_code_in_il2cpp_metadata": true,
+        "lab_outline_shader_present": true,
+        "new_voice_present": true,
+        "matches_build_report_sha": true
       },
       "passed": true
     },
     {
-      "file": "BiologyVR2_MetaQuest_v0.14.0.apk",
-      "bytes": 70541454,
-      "sha256": "92b365ce5ac25370404efaa984b3349e93dd01534c972bceca85781bb74f7f5c",
+      "file": "BiologyVR2_MetaQuest_v0.16.0.apk",
+      "bytes": 71269274,
+      "sha256": "86f7dda8a80d11e10f14efe548cbfc5b20b6e94de522e02c2a6fb802f3130e38",
       "package": "com.biologyvr.biologyvr2",
-      "versionName": "0.14.0",
-      "versionCode": "15",
+      "versionName": "0.16.0",
+      "versionCode": "17",
       "label": "Biology VR",
       "minSdk": "29",
       "targetSdk": "34",
@@ -100,11 +102,14 @@
         "no_pico_plugins": true,
         "zip_crc": true,
         "one_scene_level0": true,
-        "signature_v2_apksigtool": true,
-        "new_code_present": true
+        "new_code_in_il2cpp_metadata": true,
+        "lab_outline_shader_present": true,
+        "new_voice_present": true,
+        "matches_build_report_sha": true
       },
       "passed": true
     }
   ],
-  "headset_verified": false
+  "headset_verified": false,
+  "note": "file-level checks only; not a headset test"
 }

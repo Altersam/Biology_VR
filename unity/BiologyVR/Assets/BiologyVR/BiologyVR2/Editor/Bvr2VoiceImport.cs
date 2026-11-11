@@ -38,7 +38,7 @@ namespace BiologyVR.V2.Editor
             {
                 foreach (var item in root["lines"])
                 {
-                    string path = VoiceDir + "/" + (string)item["file"];
+                    string path = ClipPath((string)item["file"]);
                     if (AssetImporter.GetAtPath(path) is AudioImporter ai)
                     {
                         var s = ai.defaultSampleSettings;
@@ -52,9 +52,11 @@ namespace BiologyVR.V2.Editor
                 }
             }
             finally { AssetDatabase.StopAssetEditing(); }
+            int recorded = 0;
             foreach (var item in root["lines"])
             {
-                string path = VoiceDir + "/" + (string)item["file"];
+                string path = ClipPath((string)item["file"]);
+                if (!path.EndsWith((string)item["file"])) recorded++;
                 var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
                 if (!clip) { missing++; continue; }
                 byte[] B(string k) => item[k].Select(t => (byte)Mathf.Clamp((int)t, 0, 255)).ToArray();
@@ -62,7 +64,16 @@ namespace BiologyVR.V2.Editor
                 seconds += clip.length;
             }
             EditorUtility.SetDirty(bank); AssetDatabase.SaveAssets();
-            return $"voice bank: {bank.lines.Count} lines, {seconds / 60:F1} min, {missing} missing, {reimported} clips reimported";
+            return $"voice bank: {bank.lines.Count} lines ({recorded} live recordings), {seconds / 60:F1} min, {missing} missing, {reimported} clips reimported";
+        }
+
+        /// <summary>A live recording with the same name (VO_….mp3 / .wav, 11.11) wins over the synthesized .ogg.</summary>
+        static string ClipPath(string file)
+        {
+            string stem = VoiceDir + "/" + Path.GetFileNameWithoutExtension(file);
+            foreach (var ext in new[] { ".mp3", ".wav" })
+                if (!file.EndsWith(ext) && File.Exists(stem + ext)) return stem + ext;
+            return VoiceDir + "/" + file;
         }
     }
 }

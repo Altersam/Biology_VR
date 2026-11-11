@@ -214,8 +214,53 @@ namespace BiologyVR.V2.Editor
             if (transparent) { mat.SetFloat("_SrcBlend", 5); mat.SetFloat("_DstBlend", 10); mat.SetFloat("_ZWrite", 0); mat.renderQueue = 3000; }
             else { mat.SetFloat("_SrcBlend", 1); mat.SetFloat("_DstBlend", 0); mat.SetFloat("_ZWrite", 1); mat.renderQueue = -1; baseCol.a = 1; mat.SetColor("_BaseColor", baseCol); }
             mat.enableInstancing = true;
+            ApplyOutline(mat, yaml, transparent || emission.maxColorComponent > 0.01f);
             EditorUtility.SetDirty(mat);
             cache[src] = mat; return mat;
+        }
+
+        /// <summary>The source Flat Kit materials draw dark outlines (_OutlineEnabled/_OutlineWidth/_OutlineColor);
+        /// BVR2/LabToon reproduces them with its "Outline" pass, switched off where the source had none.</summary>
+        static void ApplyOutline(Material mat, string yaml, bool noOutline)
+        {
+            bool on = !noOutline && (YamlFloat(yaml, "_OutlineEnabled") ?? 0f) > 0.5f;
+            float width = on ? Mathf.Clamp(YamlFloat(yaml, "_OutlineWidth") ?? 1f, 0.2f, 2.5f) : 0f;
+            Color col = YamlColor(yaml, "_OutlineColor") ?? new Color(0.16f, 0.14f, 0.14f, 1f);
+            mat.SetFloat("_OutlineWidth", width); mat.SetColor("_OutlineColor", col);
+            mat.SetFloat("_OutlineDistance", YamlFloat(yaml, "_CameraDistanceImpact") ?? 0.5f);
+            mat.SetShaderPassEnabled("SRPDefaultUnlit", on);
+        }
+
+        /// <summary>Re-applies the source outlines to the already converted lab materials (no prefab rebuild);
+        /// every other BVR2/LabToon material in the generated lab folders gets its outline pass switched off.</summary>
+        [MenuItem("Biology VR 2/Lab/Apply Lab Outlines", false, 301)]
+        static void OutlinesMenu() => Debug.Log("[BVR2] " + ApplyOutlines());
+
+        public static string ApplyOutlines()
+        {
+            var sources = new Dictionary<string, string>();
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets/ThirdParty/SecVarLab" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid); if (!path.EndsWith(".mat")) continue;
+                string name = Regex.Replace(Path.GetFileNameWithoutExtension(path), @"[^A-Za-z0-9_\- ]", "_").Trim();
+                sources[name] = File.ReadAllText(path);
+            }
+            var shader = Shader.Find("BVR2/LabToon"); int on = 0, off = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { OutDir }))
+            {
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (!mat || mat.shader != shader) continue;
+                sources.TryGetValue(mat.name, out var yaml);
+                bool transparent = mat.renderQueue >= 2500 || mat.GetFloat("_ZWrite") < 0.5f;
+                bool emissive = mat.GetColor("_EmissionColor").maxColorComponent > 0.01f;
+                if (yaml == null && mat.name == "LabDress_Toon") // the procedural dressing (shelves, plants, desks) matches the room
+                    yaml = "- _OutlineEnabled: 1\n- _OutlineWidth: 0.8\n- _CameraDistanceImpact: 0.5\n- _OutlineColor: {r: 0.2, g: 0.16, b: 0.14, a: 1}\n";
+                ApplyOutline(mat, yaml, transparent || emissive);
+                if (mat.GetFloat("_OutlineWidth") > 0) on++; else off++;
+                EditorUtility.SetDirty(mat);
+            }
+            AssetDatabase.SaveAssets();
+            return $"lab outlines: {on} materials outlined, {off} without";
         }
 
         static Color? YamlColor(string yaml, string prop)

@@ -8,9 +8,9 @@ namespace BiologyVR.V2
     /// Chapter 3 «Первый контакт» (scenes 08–09 of the script): a virus in the blood → scan it → open the
     /// capsid with both hands in slow motion → scan the spike (antigen) → predict → antibodies (left hand)
     /// tag viruses → macrophages arrive, the Signal (right hand) sends them to the tagged ones →
-    /// climax: synchronised with a macrophage, three waves under an accelerating heartbeat are fought with the
-    /// hands (swing through virions, combos; gold = antibody-tagged, caught from farther); infected wall cells
-    /// release new viruses and the temperature rises (fever) → clean-up of the stragglers → debrief.
+    /// climax «Линия обороны» (09.11): synchronised with a macrophage, the player stands facing upstream and cuts
+    /// the virions the blood brings at them on the heartbeat, Beat Saber style (<see cref="Bvr2Rhythm"/>; gold =
+    /// antibody-tagged, either hand); misses infect the wall and raise the fever → results → debrief.
     /// </summary>
     public sealed class Bvr2Chapter3 : Bvr2ChapterBase
     {
@@ -25,7 +25,8 @@ namespace BiologyVR.V2
         public int Wave { get; private set; }
         public int SyncEaten { get; private set; }
         public int BestCombo { get; private set; }
-        public override string StatusLine => base.StatusLine + $" · wave {Wave} · alive {(game.immune ? game.immune.Alive : 0)} · killed {(game.immune ? game.immune.Killed : 0)} · eaten {(game.sync ? game.sync.Eaten : 0)} · combo {BestCombo} · load {game.organism.viralLoad:F2} · t {game.organism.temperature:F1}";
+        public float Accuracy { get; private set; }
+        public override string StatusLine => base.StatusLine + $" · wave {Wave} · alive {(game.immune ? game.immune.Alive : 0)} · killed {(game.immune ? game.immune.Killed : 0)} · eaten {(game.sync ? game.sync.Eaten : 0)} · combo {BestCombo} · {(game.rhythm ? game.rhythm.StatusLine : "")} · load {game.organism.viralLoad:F2} · t {game.organism.temperature:F1}";
 
         Bvr2Immune Imm => game.immune;
         Transform board; Vector3 halfARest, halfBRest; bool restSaved;
@@ -41,15 +42,18 @@ namespace BiologyVR.V2
             if (board) Destroy(board.gameObject);
             if (game.abilities) { game.abilities.signalUnlocked = false; game.abilities.SetMode(Bvr2Abilities.Mode.Attract, false); }
             game.bioTool.locked = false;
-            PeakLoad = 0; Wave = 0; SyncEaten = 0; BestCombo = 0;
+            PeakLoad = 0; Wave = 0; SyncEaten = 0; BestCombo = 0; Accuracy = 0; missStreak = 0; lastAdvice = lastCheerBark = lastMissBark = -100f;
             if (game.sync && game.sync.Active) game.sync.End();
+            if (game.rhythm && game.rhythm.Active) { game.rhythm.OnComboMilestone -= ComboCheer; game.rhythm.OnMiss -= MissWince; game.rhythm.OnCellHit -= CellWorry; game.rhythm.End(); }
+            RestoreStage();
+            game.swimmer.frozen = false;
         }
 
         void Update()
         {
             if (!Running) return;
             PeakLoad = Mathf.Max(PeakLoad, game.organism.viralLoad);
-            if (Time.frameCount % 15 == 0) Hud.SetCounters($"ЗНАНИЯ {game.codex.FoundIn(3)}/{game.codex.CountIn(3)}", $"УНИЧТОЖЕНО {Imm.Killed}");
+            if (Time.frameCount % 15 == 0) Hud.SetCounters($"ЗНАНИЯ {game.codex.FoundIn(3)}/{game.codex.CountIn(3)}", $"УНИЧТОЖЕНО {Imm.Killed + (game.rhythm ? game.rhythm.Cuts : 0)}");
         }
 
         protected override IEnumerator Run()
@@ -70,7 +74,6 @@ namespace BiologyVR.V2
                 if (startBeat >= 3) game.codex.Discover("antigen");
                 if (startBeat >= 4) { game.codex.Discover("antibody"); game.antibodies.unlocked = true; }
                 if (startBeat >= 5) { game.codex.Discover("phagocytosis"); game.abilities.signalUnlocked = true; game.abilities.SetMode(Bvr2Abilities.Mode.Signal, false); }
-                if (startBeat == 5 || startBeat == 6) Imm.Deploy(3, game.rig.head.transform);
             }
             if (startBeat <= 1) yield return Discover();
             if (startBeat <= 2) yield return OpenVirus();
@@ -150,7 +153,7 @@ namespace BiologyVR.V2
             game.fx.Burst(virusExhibit.position, new Color(1f, 0.6f, 0.9f), 30, 1.2f, 0.03f, 0.8f);
             NoPrompt();
             yield return Say("Внутри — его генетическая программа. Попав в клетку, вирус заставит её делать новые вирусы.", Mood.Serious);
-            Objective("Отсканируй шип на оболочке");
+            Objective("Шип вируса — скан");
             Prompt("Левый курок — сканировать шип", "ПКМ / F — сканировать шип");
             yield return Say("А теперь отсканируй шип на оболочке — это его «лицо».", Mood.Neutral);
             while (!game.codex.Has("antigen"))
@@ -166,7 +169,7 @@ namespace BiologyVR.V2
             if (autoplay) game.question.ForcedChoice = 0;
             yield return game.question.Ask("Как иммунитет узнаёт вирус?", new[] { "по шипам-антигенам на оболочке", "по цвету", "по скорости движения" }, 0);
             bool right = game.question.LastChoice == 0; if (right) CorrectPredictions++;
-            yield return Say(right ? "Верно! К каждому антигену иммунитет подбирает свой ключ — антитело." : "Нет — по шипам-антигенам. К каждому из них иммунитет подбирает свой ключ — антитело.", right ? Mood.Smile : Mood.Neutral);
+            yield return Say(right ? "Так и есть! К каждому антигену иммунитет подбирает свой ключ — антитело. Слесарь, только микроскопический." : "Нет — по шипам-антигенам. К каждому из них иммунитет подбирает свой ключ — антитело.", right ? Mood.Smile : Mood.Neutral);
         }
 
         void ApplyOpen(float k)
@@ -235,131 +238,134 @@ namespace BiologyVR.V2
         }
 
         /// <summary>
-        /// The battle (reworked 02.11): instead of juggling antibodies and the Signal under fire, the player is
-        /// synchronised with a macrophage for all three waves — the hands are phagocytes and every virion is
-        /// engulfed by swinging through it (mini slasher, combos). Antibodies arrive with the blood: gold
-        /// virions are already tagged and are caught from twice as far (opsonisation). Infection and fever still
-        /// rise when virions reach the wall, but more slowly than before.
+        /// The battle — «Линия обороны» (reworked 09.11 after playtest: chasing virions while swimming was awkward).
+        /// Synchronised with a macrophage, the player stands still at the centre of the vessel facing upstream; the
+        /// blood brings the virions straight at them on every heartbeat (<see cref="Bvr2Rhythm"/>): cyan ones are cut
+        /// with the left hand, pink with the right, gold ones (already tagged by antibodies — opsonisation) with
+        /// either. Wave 2 adds swing arrows, wave 3 red blood cells that must not be hit. A missed virion lands on the
+        /// wall behind — infection and fever rise. The heart is paced faster each wave (stress).
         /// </summary>
         IEnumerator Waves()
         {
             Beat = 5;
-            var o = game.organism; var sw = game.swimmer; var sync = game.sync;
-            if (Mathf.Abs(game.PlayerS - arenaS) > 30f) Arrive(arenaS - 4f, 0.8f);
-            float centre = game.PlayerS + 4f;
-            // the battle stays in a stretch of artery the player can cover; the virions are kept inside it too
-            sw.regionMin = centre - 26f; sw.regionMax = centre + 30f;
-            Imm.sMin = sw.regionMin + 2f; Imm.sMax = sw.regionMax - 3f;
-            float edgeToastAt = -10f;
+            var o = game.organism; var rh = game.rhythm;
+            if (Mathf.Abs(game.PlayerS - arenaS) > 30f) Arrive(arenaS, 0.8f);
             game.sound.Mood("tension");
             if (!game.codex.Has("macrophage")) { game.Reveal("macrophage", game.Head + game.rig.head.transform.forward * 2f); yield return WaitKnowledge(); }
-            yield return Say("Это была разведка — сейчас пойдёт волна. Подключаю тебя к макрофагу: теперь твои руки — фагоциты!", Mood.Surprised);
-            BeginHunt();
-            yield return Say("Проводи руками сквозь вирусы, как клинком. Быстрый взмах — сильнее. Не дай им сесть на стенку!", Mood.Smile);
-            Imm.replicate = true;
-            int[] counts = { 8, 12, 16 }; float[] seek = { 0.42f, 0.52f, 0.62f }, infect = { 11f, 10f, 9f }, stress = { 8f, 22f, 36f }, tagged = { 0f, 0.35f, 0.4f };
-            for (int w = 0; w < counts.Length; w++)
+            StandFacingUpstream();
+            yield return Say("Это была разведка. Сейчас пойдёт волна — и я подключаю тебя к макрофагу: обе руки станут фагоцитами.", Mood.Surprised);
+            BeginLine();
+            yield return Say("Стой на месте: кровь сама несёт их на тебя, на каждый удар сердца. Голубые руби левой рукой, розовые — правой. Насквозь и с размаху!", Mood.Smile);
+            string[] intro = {
+                "",
+                "Теперь у вирусов стрелки: бей в ту сторону, куда показывает стрелка. А золотые уже облеплены антителами — их бери любой рукой. Это опсонизация в деле!",
+                "Внимание: с кровью летят и эритроциты. Их не трогай — свои! Бей только вирусы." };
+            float[] bpm = { 72f, 86f, 100f };
+            for (int w = 0; w < 3; w++)
             {
                 Wave = w + 1; Step = $"волна {Wave}";
-                o.stressDrive = stress[w];
-                Hud.Toast($"ВОЛНА {Wave}", Bvr2Style.Danger, 1.8f); game.sound.Play("BVR2_Alarm", 0.6f);
-                if (w == 1) Prof.Say("Золотые вирусы уже помечены антителами — их поймать легче. Это опсонизация.", Mood.Smile);
-                float t = 0, spawned = 0, auto = 0;
-                while (true)
+                if (w > 0) yield return Say(intro[w], w == 1 ? Mood.Smile : Mood.Serious);
+                // one banner per wave: its number + the rule to remember (the prompt line is hidden in this layout)
+                string rule = w == 1 ? C("стрелка — сторона удара", "золотые — вдвое больше очков") : w == 2 ? "эритроциты не трогай!" : C("голубые — левой · розовые — правой", "наведи на вирус и нажми ЛКМ");
+                Hud.Title($"ВОЛНА {Wave}", rule, 2.4f); game.sound.Play("BVR2_Alarm", 0.55f);
+                rh.Play(Bvr2Rhythm.MakeWave(w, 309 + w), bpm[w]);
+                while (rh.Pending > 0)
                 {
-                    float dt = Time.unscaledDeltaTime; t += dt;
-                    // virions arrive in front of you, a few at a time
-                    while (spawned < counts[w] && t > spawned * 0.9f)
-                    {
-                        // in front of the player, within the arena, mostly near the middle of the vessel where the hands reach
-                        float sv = Mathf.Clamp(game.PlayerS + Random.Range(4f, 11f), Imm.sMin + 1f, Imm.sMax - 4f);
-                        var v = Imm.Spawn(sv, Random.Range(0f, 360f), Random.Range(0.05f, 0.35f), seek[w], infect[w]);
-                        if (v && Random.value < tagged[w]) v.AddTag(1f);
-                        spawned++;
-                    }
-                    int alive = Imm.Alive, pending = Imm.PendingReleases;
-                    Hud.SetObjective($"Волна {Wave}/3  ·  вирусов {alive + pending}  ·  заражение {Mathf.RoundToInt(o.viralLoad * 100)} %  ·  {o.temperature:0.0}°" + (sync.Combo >= 2 ? $"  ·  комбо ×{sync.Combo}" : ""));
-                    var near = Imm.NearestVirus(game.Head, 40f, false);
-                    Hud.SetCompass(near && Vector3.Angle(game.rig.head.transform.forward, near.transform.position - game.Head) > 40f ? near.transform.position : (Vector3?)null, "вирус");
-                    if ((game.PlayerS < sw.regionMin + 1f || game.PlayerS > sw.regionMax - 1f) && Time.unscaledTime - edgeToastAt > 4f)
-                    { edgeToastAt = Time.unscaledTime; Hud.Toast("БОЙ ЗДЕСЬ — разворачивайся к вирусам", Bvr2Style.Knowledge, 2f); }
-                    if (o.temperature >= 37.6f && !game.codex.Has("fever")) game.Reveal("fever", game.Head + game.rig.head.transform.forward * 2f);
-                    if (autoplay)
-                    {
-                        auto += dt;
-                        if (auto > 0.35f)
-                        {
-                            auto = 0;
-                            // a "weak player": catches most, lets some land
-                            var v = Imm.NearestVirus(game.Head, 60f, false);
-                            if (v && (Random.value < 0.75f || v.Current == Bvr2Virus.State.Infecting)) sync.ForceEat(v, Random.value < 0.6f);
-                        }
-                        if (w == 1 && !game.codex.Has("fever")) game.Reveal("fever", game.Head + game.rig.head.transform.forward * 2f);
-                    }
-                    if (spawned >= counts[w] && alive == 0 && pending == 0 && !game.KnowledgeBusy) break;
-                    if (t > 110f) { Imm.ClearSpots(); foreach (var v in Imm.viruses) if (v.gameObject.activeSelf && v.Alive) v.Kill(false); }
+                    Hud.SetObjective($"Волна {Wave}/3  ·  {rh.Score} очк.  ·  точность {Mathf.RoundToInt(rh.Accuracy * 100)} %  ·  заражение {Mathf.RoundToInt(o.viralLoad * 100)} %  ·  {o.temperature:0.0}°");
+                    if (o.temperature >= 37.6f && !game.codex.Has("fever") && !Prof.Busy) game.Reveal("fever", game.Head + game.rig.head.transform.forward * 2.2f);
                     yield return null;
                 }
-                Hud.SetCompass(null, null);
                 game.sound.Play("SFX_Success_Step", 0.9f);
-                if (w < counts.Length - 1)
-                {
-                    Imm.ClearSpots();
-                    if (w == 0) Hud.Toast($"ПУЛЬС {Mathf.RoundToInt(o.heartRate)} УД/МИН", Bvr2Style.Danger, 3f);
-                    yield return Say(w == 0 ? "Волна отбита! Сердце бьётся всё чаще — организм мобилизуется. Следующая будет сильнее." : "Держись! Последняя волна — самая большая.", Mood.Serious);
-                    yield return Wait(1.2f);
-                }
+                Hud.Toast($"ВОЛНА {Wave}: {rh.Score} ОЧК. · КОМБО ×{rh.BestCombo}", Bvr2Style.Good, 2.6f);
+                if (w == 0) yield return Say(rh.Accuracy > 0.8f ? "Чисто сработано! Слышишь? Сердце разгоняется — организм мобилизуется. Следующая будет быстрее." : "Отбились! Сердце разгоняется — организм мобилизуется. Следующая будет быстрее.", Mood.Smile);
+                else if (w == 1) yield return Say("Держись! Последняя волна — самая плотная.", Mood.Serious);
+                yield return Wait(0.6f);
             }
-            Imm.ClearSpots();
         }
 
-        void BeginHunt()
+        /// <summary>The player is placed at the centre of the vessel facing upstream and held still.</summary>
+        void StandFacingUpstream()
         {
-            var sync = game.sync;
-            if (sync.Active) return;
-            sync.tKiller = false; sync.Begin(0f); Step = "синхронизация";
-            Hud.Title("СИНХРОНИЗАЦИЯ", "ты — макрофаг", 2.5f);
-            Prompt("Проводи руками сквозь вирусы · быстрый взмах — сильнее", "Подплывай к вирусам — они поглощаются");
-            sync.OnComboMilestone -= ComboToast; sync.OnComboMilestone += ComboToast;
+            float s = game.PlayerS;
+            game.swimmer.Teleport(game.vessel.Centre(s), -game.vessel.Tangent(s));
+            game.swimmer.frozen = true;
         }
 
-        void ComboToast(int n) { if (Running) Hud.Toast($"КОМБО ×{n}!", Bvr2Style.Knowledge, 1.2f); }
+        void BeginLine()
+        {
+            var rh = game.rhythm;
+            if (rh.Active) return;
+            rh.autoplay = autoplay; rh.Begin(); Step = "линия обороны";
+            // a clear stage: the objective bar moves out of the lanes (the score board shows the progress), fewer cells around
+            Hud.TopHidden = true; Hud.CommCompact = true;
+            if (bloodDensity < 0) bloodDensity = game.blood.density;
+            game.blood.density = bloodDensity * 0.3f;
+            // keep the note corridor clear: cells are pushed out of a tube from the eyes to the spawn point
+            var look = Vector3.ProjectOnPlane(game.rig.head.transform.forward, Vector3.up).normalized;
+            game.blood.SetFocus(game.Head + look * (rh.spawnDistance + 2f), 1.5f, 40f);
+            Hud.Title("ЛИНИЯ ОБОРОНЫ", "ты — макрофаг", 2.5f);
+            Prompt("Руби вирусы взмахом: голубые — левой, розовые — правой", "Наведи на вирус и нажми ЛКМ");
+            rh.OnComboMilestone -= ComboCheer; rh.OnComboMilestone += ComboCheer;
+            rh.OnMiss -= MissWince; rh.OnMiss += MissWince;
+            rh.OnCellHit -= CellWorry; rh.OnCellHit += CellWorry;
+        }
 
-        /// <summary>The last stragglers hide at the walls: a short clean-up while still synchronised, then the results.</summary>
+        float bloodDensity = -1f;
+        void RestoreStage()
+        {
+            Hud.TopHidden = false; Hud.CommCompact = false; game.blood.ClearFocus();
+            if (bloodDensity >= 0) { game.blood.density = bloodDensity; bloodDensity = -1f; }
+        }
+
+        void ComboCheer(int n)
+        {
+            if (!Running) return;
+            Hud.Toast($"КОМБО ×{n}!", Bvr2Style.Knowledge, 1.2f);
+            // the face cheers every time; a spoken cheer at most every 12 s, cycling through the phrases
+            if (Time.unscaledTime - lastCheerBark < 12f) { Prof.React(Reaction.Cheer); return; }
+            lastCheerBark = Time.unscaledTime;
+            if (n % 20 == 0) Prof.Bark(Next(ref bigCheer, "Вот это ритм!", "Ты прирождённый макрофаг!", "Ни одного не пропустил!"), Reaction.Cheer);
+            else Prof.Bark(Next(ref smallCheer, "Чисто!", "Красота!", "Так их!", "Ха! Отлично!"), Reaction.Cheer);
+        }
+
+        int missStreak, adviceIdx, missIdx, bigCheer, smallCheer; float lastMissBark, lastAdvice = -100f, lastCheerBark = -100f;
+        /// <summary>The phrases in turn (no repeats until all were used).</summary>
+        static string Next(ref int i, params string[] options) => options[i++ % options.Length];
+        void MissWince()
+        {
+            if (!Running) return;
+            missStreak++;
+            if (Time.unscaledTime - lastMissBark < 6f) { Prof.React(Reaction.Wince); return; }
+            lastMissBark = Time.unscaledTime;
+            if (missStreak >= 3 && Time.unscaledTime - lastAdvice > 20f) { missStreak = 0; lastAdvice = Time.unscaledTime; Prof.Bark(Next(ref adviceIdx, "Не спеши — бей, когда вирус у руки!", "Жди, пока подлетит к кольцу, — и с размаху!", "Спокойнее! Бей в такт сердцу."), Reaction.Wince); }
+            else Prof.Bark(Next(ref missIdx, "Ай, проскочил!", "Мимо…", "Ох, один ушёл!"), Reaction.Wince);
+        }
+
+        void CellWorry() { if (Running) Prof.Bark(Pick("Это эритроцит — свой!", "Эритроциты не трогай!"), Reaction.Worry); }
+
+        /// <summary>The end of the defence: synchronisation off, the results.</summary>
         IEnumerator Synchronise()
         {
             Beat = 6;
-            var sync = game.sync;
-            if (!sync.Active)
+            var rh = game.rhythm;
+            if (!rh.Active)
             {
-                if (!game.codex.Has("macrophage")) { game.Reveal("macrophage", game.Head + game.rig.head.transform.forward * 2f); yield return WaitKnowledge(); }
-                BeginHunt();
+                // debug start at this beat: one short wave
+                if (!game.codex.Has("macrophage")) game.codex.Discover("macrophage");
+                StandFacingUpstream(); BeginLine();
+                rh.Play(Bvr2Rhythm.MakeWave(0, 77), 80f);
+                while (rh.Pending > 0) yield return null;
             }
-            yield return Say("Последние вирусы прячутся у стенок. Добей их — пока ты ещё макрофаг!", Mood.Surprised);
-            Imm.replicate = false;
-            float centre = game.PlayerS;
-            if (Imm.sMax <= Imm.sMin) { Imm.sMin = (game.swimmer.regionMax > game.swimmer.regionMin ? game.swimmer.regionMin : centre - 26f) + 2f; Imm.sMax = (game.swimmer.regionMax > game.swimmer.regionMin ? game.swimmer.regionMax : centre + 30f) - 3f; }
-            for (int i = 0; i < 10; i++) Imm.Spawn(Mathf.Clamp(centre + Random.Range(-4f, 12f), Imm.sMin + 1f, Imm.sMax - 2f), Random.Range(0f, 360f), Random.Range(0.35f, 0.7f), 0.3f, 30f);
-            float left = autoplay ? 3f : 22f; int autoN = 0;
-            while (left > 0 && Imm.Alive > 0)
-            {
-                left -= Time.unscaledDeltaTime;
-                Hud.SetObjective($"Добей остатки: {Mathf.CeilToInt(left)} с  ·  вирусов {Imm.Alive}  ·  поглощено {sync.Eaten}" + (sync.Combo >= 2 ? $"  ·  комбо ×{sync.Combo}" : ""));
-                var near = Imm.NearestVirus(game.Head, 40f, false);
-                Hud.SetCompass(near ? near.transform.position : (Vector3?)null, "вирус");
-                if (autoplay && near && autoN++ % 10 == 0) sync.ForceEat(near);
-                yield return null;
-            }
-            SyncEaten = sync.Eaten; BestCombo = sync.BestCombo;
-            sync.OnComboMilestone -= ComboToast;
-            sync.End();
+            SyncEaten = rh.Cuts; BestCombo = rh.BestCombo; Accuracy = rh.Accuracy;
+            rh.OnComboMilestone -= ComboCheer; rh.OnMiss -= MissWince; rh.OnCellHit -= CellWorry;
+            rh.End();
+            game.swimmer.frozen = false; game.organism.Pace(0);
+            RestoreStage();
             Hud.SetCompass(null, null); NoPrompt();
-            Imm.DismissPhagocytes();
-            foreach (var v in Imm.viruses) if (v.gameObject.activeSelf && v.Alive) v.Kill(false);
             game.sound.Mood("recovery"); game.organism.stressDrive = 0;
-            game.swimmer.regionMin = game.swimmer.regionMax = 0; Imm.sMin = Imm.sMax = 0;
-            Hud.Toast($"ПОГЛОЩЕНО ВИРУСОВ: {SyncEaten}  ·  ЛУЧШЕЕ КОМБО ×{BestCombo}", Bvr2Style.Good, 3f);
-            yield return Say("Синхронизация завершена — отличная охота! Температура скоро спадёт.", Mood.Smile);
+            Imm.ClearSpots();
+            Hud.Toast($"УНИЧТОЖЕНО ВИРУСОВ: {SyncEaten}  ·  ТОЧНОСТЬ {Mathf.RoundToInt(Accuracy * 100)} %  ·  КОМБО ×{BestCombo}", Bvr2Style.Good, 3.2f);
+            yield return Say(Accuracy > 0.85f ? "Синхронизация снята. Ну и мясорубка! Макрофаги после такого боя обычно просят отпуск." : "Синхронизация снята — линия устояла. Температура скоро спадёт.", Mood.Smile);
         }
 
         IEnumerator Debrief()
@@ -367,22 +373,22 @@ namespace BiologyVR.V2
             Beat = 7;
             Objective("Глава 3 пройдена");
             bool loadStar = PeakLoad < 0.45f;
-            bool skillStar = SyncEaten >= 30 || BestCombo >= 8;
+            bool skillStar = Accuracy >= 0.8f || BestCombo >= 20;
             Stars = 1 + (loadStar ? 1 : 0) + (skillStar ? 1 : 0);
             string[] heads = { "ВИРУС", "АНТИТЕЛА И ФАГОЦИТОЗ", "ЛИХОРАДКА" };
             string[] bodies = {
                 "белковая оболочка + генетическая программа\nшипы на оболочке — антигены\nразмножается только внутри клеток",
                 "антитело подходит к антигену,\nкак ключ к замку, и метит вирус\nмакрофаг поглощает и переваривает\nпомеченного — быстрее",
                 "иммунитет поднимает температуру\nвирусам хуже, иммунитету легче\nвыше 38,5 °C — к врачу" };
-            string why = $"★ глава пройдена   {(loadStar ? "★" : "☆")} заражение не выше 45 % (было {Mathf.RoundToInt(PeakLoad * 100)} %)   {(skillStar ? "★" : "☆")} поглощено ≥ 30 или комбо ≥ 8 (было {SyncEaten}, ×{BestCombo})";
+            string why = $"★ глава пройдена   {(loadStar ? "★" : "☆")} заражение не выше 45 % (было {Mathf.RoundToInt(PeakLoad * 100)} %)   {(skillStar ? "★" : "☆")} точность ≥ 80 % или комбо ≥ 20 (было {Mathf.RoundToInt(Accuracy * 100)} %, ×{BestCombo})";
             board = ShowBoard("ГЛАВА 3 · ПЕРВЫЙ КОНТАКТ — ПРОЙДЕНА", Stars, heads, bodies, why);
             yield return BoardIn(board);
-            yield return Say(Stars == 3 ? "Великолепно! Иммунитет гордился бы тобой." : "Хорошо отбились! Пройди ещё раз, чтобы собрать все звёзды.", Mood.Smile);
+            yield return Say(Stars == 3 ? "Три звезды! Если бы иммунитет вручал медали — одна была бы твоя." : "Линия выстояла! А на все три звезды можно замахнуться в следующий раз.", Mood.Smile);
             yield return WaitContinue();
             yield return BoardOut(board);
             if (autoplay) game.question.ForcedChoice = 0;
             yield return game.question.Ask("Зачем нужны антитела?", new[] { "метят вирус, чтобы его быстрее нашли и съели", "сами переваривают вирус", "переносят кислород" }, 0, "ПРОВЕРЬ СЕБЯ");
-            yield return Say(game.question.LastChoice == 0 ? "Точно. Антитела — метки и «наручники», а едят фагоциты." : "Нет: антитела метят и склеивают вирусы, а переваривают их фагоциты.", Mood.Neutral);
+            yield return Say(game.question.LastChoice == 0 ? "Правильно! Антитела — это метки и «наручники», а съедают пойманных фагоциты." : "Нет: антитела метят и склеивают вирусы, а переваривают их фагоциты.", Mood.Neutral);
             Finished = true;
             Objective("Глава 3 пройдена");
             if (autoplay) yield break;
@@ -394,6 +400,8 @@ namespace BiologyVR.V2
         public void DebugOpen() { ApplyOpen(1f); }
         public void DebugTagAll() { foreach (var v in Imm.viruses) if (v.gameObject.activeSelf && v.Alive) v.AddTag(1f); }
         public void DebugSignalNearest() { var v = Imm.NearestVirus(game.Head, 60f, false); if (v) Imm.Signal(v.transform.position, Imm.OnTheBeat); }
+        public void DebugCutNext() { game.rhythm?.DebugCutNext(); }
+        public void DebugAutoplay(int on) { if (game.rhythm) game.rhythm.autoplay = on != 0; }
         public void DebugLookAtNearest() { var v = Imm.NearestVirus(game.Head, 80f, false); if (v) game.rig.LookAt(v.transform.position); }
         public void DebugSpawn(int n) { for (int i = 0; i < n; i++) Imm.Spawn(game.PlayerS + Random.Range(4f, 14f), Random.Range(0f, 360f), Random.Range(0.1f, 0.4f), 0.4f, 20f); }
     }
