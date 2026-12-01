@@ -1,17 +1,17 @@
-# Biology VR App — 0.16.0 · Biology VR (предпросмотр)
+# Biology VR App — 0.17.0 · Biology VR (предпросмотр)
 
 Учебная VR-игра о крови и сосудах для 8–9 классов. Рабочий проект — **bio_0.3**, Unity **6000.1.9f1**.
 
-[PICO APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.16.0/BiologyVR2_Pico4_v0.16.0.apk) · [Quest / Oculus APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.16.0/BiologyVR2_MetaQuest_v0.16.0.apk) · [Релиз v0.16.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.16.0) · [Прошлый релиз v0.14.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.14.0) · [Прежняя игра 0.10.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.10.0)
+[PICO APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.17.0/BiologyVR2_Pico4_v0.17.0.apk) · [Quest / Oculus APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.17.0/BiologyVR2_MetaQuest_v0.17.0.apk) · [Релиз v0.17.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.17.0) · [Прошлый релиз v0.16.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.16.0) · [Прежняя игра 0.10.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.10.0)
 
 ## Biology VR — новая игра
 
 Полностью переработанная игра: пролог в лаборатории профессора и шесть глав в одной артерии — «Поток», «Бляшка», «Первый контакт», «Прорыв», «Очаг», «Гомеостаз». Свободное плавание, способности BioTool (Притяжение, Импульс, Сигнал, Фактор), опыты с прогнозами, 38 знаний.
 
-**Новое в 0.16.0:** бой в главе 3 стал «Линией обороны» в духе Beat Saber — вирусы летят на игрока в такт сердцу, их отбивают сами руки-фагоциты (без палок; цвет — рука, стрелка — направление, эритроциты не трогать), счёт и множитель за комбо; в главе 5 — «Тир антител»: BioTool стреляет антителами с прицелом и отдачей; сканирование бляшки срабатывает сразу и понятно, что сканировать; профессор живее — естественные руки, выразительное лицо, реакции на действия игрока; убраны повторы и дубли текста; вернулись фоновая музыка и шум кровотока; лаборатория с контурами, новые эффекты и звуки плавания, подсказки, если игрок застрял. Озвучка готова к замене живой записью ([таблица реплик](unity/BiologyVR/PROFESSOR_LINES_RU.xlsx)). Подробно — [заметки релиза](unity/BiologyVR/RELEASE_0_16_0_BVR2_RU.md).
+**Новое в 0.17.0:** профессор говорит живым голосом. Все 216 реплик — записи `VO_*.mp3` в банке `Audio/Voice` (то же имя, что у синтеза; импорт берёт mp3 вместо ogg, реплика по-прежнему ищется по тексту субтитра). Таблица — [PROFESSOR_LINES_RU.xlsx](unity/BiologyVR/PROFESSOR_LINES_RU.xlsx). Игра та же, что в 0.16.0: линия обороны руками-фагоцитами, тир антител, сканирование бляшки, живой профессор. Подробно — [заметки релиза](unity/BiologyVR/RELEASE_0_17_0_BVR2_RU.md).
 
-- Новая игра **Biology VR** — отдельное приложение (`com.biologyvr.biologyvr2`): ставится рядом с прежней версией 0.10.0 (`com.biologyvr.arteryjourney`) и не заменяет её; 0.16.0 ставится обновлением поверх 0.14.0.
-- APK **0.16.0**, versionCode **17**, ARM64/IL2CPP/OpenXR; PICO 4 / 4 Enterprise и Meta Quest 2 / Pro / 3 / 3S.
+- Новая игра **Biology VR** — отдельное приложение (`com.biologyvr.biologyvr2`): ставится рядом с прежней версией 0.10.0 (`com.biologyvr.arteryjourney`) и не заменяет её; 0.17.0 ставится обновлением поверх 0.16.0.
+- APK **0.17.0**, versionCode **18**, ARM64/IL2CPP/OpenXR; PICO 4 / 4 Enterprise и Meta Quest 2 / Pro / 3 / 3S.
 - **В шлеме ещё не проверялась.** Автопрохождение пролога и глав 1–6 в редакторе (симуляция ввода) прошло; управление реальными контроллерами, комфорт и частота кадров (лаборатория ≈0,5 млн треугольников) — на проверке.
 - Исходники: `unity/BiologyVR/Assets/BiologyVR/BiologyVR2/`, сцена `Scenes/BiologyVR2.unity` (меню `Biology VR 2/Build Scene`); скрипты озвучки и модели профессора — `unity/BiologyVR/Tools/`; описание — [BIOLOGY_VR2_RU.md](unity/BiologyVR/BIOLOGY_VR2_RU.md). Комната лаборатории (пакет SecVarLab) и ассет Sci-Fi Hologram Screen Shader в репозиторий не входят — без них билдер собирает простую лабораторию и доски без фона.
 

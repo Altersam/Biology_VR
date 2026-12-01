@@ -1,4 +1,6 @@
 {
-  "utc": "2026-11-11T09:39:49.2833523Z",
-  "result": "Running"
+  "utc": "2026-11-11T09:40:00.0150614Z",
+  "result": "Succeeded",
+  "exit": 0,
+  "output": "stale, moved out of the kit: unity\\BiologyVR\\Assets\\BiologyVR\\BiologyVR2\\Editor\\Bvr2HoloFx (2).cs\r\n{\r\n  \"passed\": true,\r\n  \"verified_copies\": 1400,\r\n  \"source_files\": 1398,\r\n  \"source_bytes\": 61589742,\r\n  \"mismatches\": [],\r\n  \"oversized\": [],\r\n  \"forbidden\": []\r\n}"
 }

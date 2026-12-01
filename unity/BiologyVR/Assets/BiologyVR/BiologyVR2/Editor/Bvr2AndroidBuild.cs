@@ -6,6 +6,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Unity.EditorCoroutines.Editor;
 using UnityEditor;
 using UnityEditor.Build;
@@ -30,8 +31,8 @@ namespace BiologyVR.V2.Editor
     /// </summary>
     public static class Bvr2AndroidBuild
     {
-        public const string Version = "0.16.0";
-        public const int AndroidCode = 17;
+        public const string Version = "0.17.0";
+        public const int AndroidCode = 18;
         public const string AppId = "com.biologyvr.biologyvr2";
         public const string ProductName = "Biology VR"; // the game's name on the headset (04.11: without "2"); the package id stays
         const string MobileUrp = "Assets/BiologyVR/ArteryJourney/Generated/ArteryQuestPico_URP.asset";
@@ -43,6 +44,76 @@ namespace BiologyVR.V2.Editor
         [MenuItem("Biology VR 2/Android/Build PICO + Quest APKs", false, 200)] static void MenuBoth() => Queue(Headset.Pico, Headset.Quest);
         [MenuItem("Biology VR 2/Android/Build PICO APK", false, 201)] static void MenuPico() => Queue(Headset.Pico);
         [MenuItem("Biology VR 2/Android/Build Quest APK", false, 202)] static void MenuQuest() => Queue(Headset.Quest);
+
+        /// <summary>Headless release: import live VO_*.mp3 over the synthesized bank, then both APKs (BuildOptions.None).</summary>
+        public static void BatchImportVoiceAndBuild()
+        {
+            int code = 1;
+            KeepAwake(true);
+            try
+            {
+                EditorUserBuildSettings.development = false;
+                EditorUserBuildSettings.connectProfiler = false;
+                EditorUserBuildSettings.allowDebugging = false;
+                EditorUserBuildSettings.buildAppBundle = false;
+                string voice = Bvr2VoiceImport.Import();
+                Debug.Log("[BVR2] " + voice);
+                var results = new List<Dictionary<string, object>> { Build(Headset.Pico), Build(Headset.Quest) };
+                bool ok = results.All(r => (string)r["result"] == "Succeeded");
+                Write("AndroidBuild.json", new { utc = DateTime.UtcNow, result = ok ? "Succeeded" : "Failed", version = Version, versionCode = AndroidCode, appId = AppId, voice, results, headsetVerified = false });
+                code = ok ? 0 : 1;
+                Debug.Log($"[BVR2] Android builds {(ok ? "succeeded" : "FAILED")}: " + string.Join(", ", results.Select(r => r["headset"] + "=" + r["result"])));
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                Write("AndroidBuild.json", new { utc = DateTime.UtcNow, result = "Failed", version = Version, versionCode = AndroidCode, reason = e.ToString(), headsetVerified = false });
+                code = 1;
+            }
+            KeepAwake(false);
+            EditorApplication.Exit(code);
+        }
+
+        /// <summary>Headless release of the PICO APK only. Keeps a Quest result that already succeeded.</summary>
+        public static void BatchBuildPico()
+        {
+            int code = 1;
+            KeepAwake(true);
+            try
+            {
+                EditorUserBuildSettings.development = false;
+                EditorUserBuildSettings.connectProfiler = false;
+                EditorUserBuildSettings.allowDebugging = false;
+                EditorUserBuildSettings.buildAppBundle = false;
+                var pico = JObject.FromObject(Build(Headset.Pico));
+                JToken quest = null;
+                string prevPath = Path.Combine(Reports, "AndroidBuild.json");
+                if (File.Exists(prevPath))
+                {
+                    var prev = JObject.Parse(File.ReadAllText(prevPath));
+                    quest = prev["results"]?.FirstOrDefault(r => (string)r["headset"] == "Quest" && (string)r["result"] == "Succeeded");
+                }
+                var results = new JArray { pico };
+                if (quest != null) results.Add(quest);
+                bool ok = results.Count == 2 && results.All(r => (string)r["result"] == "Succeeded");
+                var report = new JObject
+                {
+                    ["utc"] = DateTime.UtcNow, ["result"] = ok ? "Succeeded" : "Failed", ["version"] = Version, ["versionCode"] = AndroidCode,
+                    ["appId"] = AppId, ["results"] = results, ["headsetVerified"] = false
+                };
+                File.WriteAllText(Path.Combine(Reports, "AndroidBuild.json"), report.ToString(Formatting.Indented));
+                code = ok ? 0 : 1;
+                Debug.Log($"[BVR2] Android builds {(ok ? "succeeded" : "FAILED")}: Pico={pico["result"]}, Quest={(quest == null ? "missing" : quest["result"])}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                Write("AndroidBuild.json", new { utc = DateTime.UtcNow, result = "Failed", version = Version, versionCode = AndroidCode, reason = e.ToString(), headsetVerified = false });
+                code = 1;
+            }
+            KeepAwake(false);
+            EditorApplication.Exit(code);
+        }
 
         public static string ApkName(Headset h) => h == Headset.Pico ? $"BiologyVR2_Pico4_v{Version}.apk" : $"BiologyVR2_MetaQuest_v{Version}.apk";
 
