@@ -1,0 +1,115 @@
+"""File-level check of the Biology VR 2 release APKs. Writes Reports/AndroidApkVerification.json."""
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ANDROID = Path(r"C:\Program Files\Unity\Hub\Editor\6000.1.9f1\Editor\Data\PlaybackEngines\AndroidPlayer")
+REPORTS = ROOT / "Assets/BiologyVR/BiologyVR2/Reports"
+BUILD = json.loads((REPORTS / "AndroidBuild.json").read_text(encoding="utf-8-sig"))
+TOOLS = ANDROID / "SDK/build-tools/34.0.0"
+
+
+def run(*args):
+    result = subprocess.run([str(a) for a in args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return result.returncode, result.stdout + result.stderr
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def recorded_clips(archive):
+    # Unity splits serialized scene assets into numbered 1 MiB chunks on Android.
+    chunks = []
+    for name in archive.namelist():
+        match = re.fullmatch(r"(assets/bin/Data/[^/]+\.assets)(?:\.split(\d+))?", name)
+        if match:
+            chunks.append((match[1], int(match[2] or 0), name))
+    names = set()
+    previous, tail = "", b""
+    for asset, _, name in sorted(chunks):
+        data = (tail if asset == previous else b"") + archive.read(name)
+        names.update(m.decode("ascii") for m in re.findall(rb"VO_[A-Za-z0-9_]+?_[a-f0-9]{8}", data))
+        previous, tail = asset, data[-128:]
+    return names
+
+
+def one(entry):
+    apk = Path(str(entry["path"]).replace("\\", "/"))
+    if not apk.is_file():
+        apk = ROOT / "Builds/BiologyVR2" / entry["file"]
+    code, badging = run(TOOLS / "aapt.exe", "dump", "badging", apk)
+    xmlcode, xml = run(TOOLS / "aapt.exe", "dump", "xmltree", apk, "AndroidManifest.xml")
+    signcode, signature = run(ANDROID / "OpenJDK/bin/java.exe", "-jar", TOOLS / "lib/apksigner.jar", "verify", "--verbose", "--min-sdk-version", "29", apk)
+    digest = sha256(apk)
+    with zipfile.ZipFile(apk) as archive:
+        bad = archive.testzip()
+        names = archive.namelist()
+        native = [name for name in names if name.startswith("lib/") and name.endswith(".so")]
+        pico = entry["headset"] == "Pico"
+        binding = json.loads((REPORTS / "VoiceLiveBinding.json").read_text(encoding="utf-8-sig"))
+        expected = {Path(line["file"]).stem for line in binding["lines"]}
+        missing_clips = sorted(expected - recorded_clips(archive))
+        checks = {
+            "opens_as_zip": bad is None and apk.stat().st_size > 1_000_000,
+            "application_id": "package: name='com.biologyvr.biologyvr2'" in badging,
+            "app_name": "application-label:'Biology VR'" in badging,
+            "version": "versionName='0.19.0'" in badging and "versionCode='20'" in badging,
+            "min_sdk_29": "sdkVersion:'29'" in badging,
+            "target_sdk_34": "targetSdkVersion:'34'" in badging,
+            "arm64_only": "native-code: 'arm64-v8a'" in badging and native and all("/arm64-v8a/" in name for name in native),
+            "unity_runtime": "lib/arm64-v8a/libunity.so" in names,
+            "il2cpp_runtime": "lib/arm64-v8a/libil2cpp.so" in names,
+            "openxr_runtime": any("openxr" in name.lower() for name in native),
+            "signed_v2_or_v3": signcode == 0 and bool(re.search(r"verified using v[23] scheme.*: true", signature, re.I)),
+            "one_scene_level0": "assets/bin/Data/level0" in names and not any(name.startswith("assets/bin/Data/level") and name != "assets/bin/Data/level0" for name in names),
+            "all_recorded_clips": len(expected) == binding["count"] and bool(expected) and not missing_clips,
+            "matches_build_report_sha": digest == entry.get("sha256"),
+            "not_debuggable": "application-debuggable" not in badging,
+        }
+        if pico:
+            checks["pico_vr_manifest"] = "pvr.app.type" in xml and xmlcode == 0
+        else:
+            checks["quest_devices_manifest"] = "com.oculus.supportedDevices" in xml and xmlcode == 0
+            checks["no_pico_plugins"] = not any("pico" in name.lower() or "pvr" in name.lower() for name in native)
+    return {
+        "file": apk.name, "bytes": apk.stat().st_size, "sha256": digest, "path": str(apk),
+        "headset": entry["headset"], "checks": checks, "passed": all(checks.values()),
+        "recorded_clips": len(expected) - len(missing_clips), "missing_clips": missing_clips,
+        "native": native, "badging_ok": code == 0, "signature_head": signature[:500],
+    }
+
+
+def main():
+    if BUILD.get("result") != "Succeeded" or BUILD.get("version") != "0.19.0":
+        raise SystemExit(f"AndroidBuild.json is not a successful 0.19.0 report: {BUILD.get('result')} {BUILD.get('version')}")
+    if sorted(entry["headset"] for entry in BUILD["results"]) != ["Pico", "Quest"]:
+        raise SystemExit("Expected one PICO build and one Quest build")
+    apks = [one(entry) for entry in BUILD["results"]]
+    report = {
+        "utc": datetime.now(timezone.utc).isoformat(),
+        "version": "0.19.0",
+        "version_code": 20,
+        "application_id": "com.biologyvr.biologyvr2",
+        "passed": all(item["passed"] for item in apks),
+        "apks": apks,
+        "headset_verified": False,
+        "note": "file-level checks only; not a headset test",
+    }
+    (REPORTS / "AndroidApkVerification.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({"passed": report["passed"], "apks": [{k: a[k] for k in ("file", "bytes", "sha256", "passed", "checks")} for a in apks]}, ensure_ascii=False, indent=2))
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

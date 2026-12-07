@@ -1,18 +1,18 @@
-# Biology VR App — 0.17.0 · Biology VR (предпросмотр)
+# Biology VR App — 0.19.0 · Biology VR (предпросмотр)
 
 Учебная VR-игра о крови и сосудах для 8–9 классов. Рабочий проект — **bio_0.3**, Unity **6000.1.9f1**.
 
-[PICO APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.17.0/BiologyVR2_Pico4_v0.17.0.apk) · [Quest / Oculus APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.17.0/BiologyVR2_MetaQuest_v0.17.0.apk) · [Релиз v0.17.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.17.0) · [Прошлый релиз v0.16.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.16.0) · [Прежняя игра 0.10.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.10.0)
+[PICO APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.19.0/BiologyVR2_Pico4_v0.19.0.apk) · [Meta Quest APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.19.0/BiologyVR2_MetaQuest_v0.19.0.apk) · [Релиз v0.19.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.19.0) · [Прошлый релиз v0.17.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.17.0)
 
 ## Biology VR — новая игра
 
 Полностью переработанная игра: пролог в лаборатории профессора и шесть глав в одной артерии — «Поток», «Бляшка», «Первый контакт», «Прорыв», «Очаг», «Гомеостаз». Свободное плавание, способности BioTool (Притяжение, Импульс, Сигнал, Фактор), опыты с прогнозами, 38 знаний.
 
-**Новое в 0.17.0:** профессор говорит живым голосом. Все 216 реплик — записи `VO_*.mp3` в банке `Audio/Voice` (то же имя, что у синтеза; импорт берёт mp3 вместо ogg, реплика по-прежнему ищется по тексту субтитра). Таблица — [PROFESSOR_LINES_RU.xlsx](unity/BiologyVR/PROFESSOR_LINES_RU.xlsx). Игра та же, что в 0.16.0: линия обороны руками-фагоцитами, тир антител, сканирование бляшки, живой профессор. Подробно — [заметки релиза](unity/BiologyVR/RELEASE_0_17_0_BVR2_RU.md).
+В последнем выбросе главы 5 «Очаг» стреляйте по зелёным целям правым курком и разрезайте фиолетовые взмахом левой руки. Сюжет включает вводную, волны вирусов и 216 записанных реплик профессора. [Заметки к версии 0.19.0](unity/BiologyVR/RELEASE_0_19_0_BVR2_RU.md)
 
-- Новая игра **Biology VR** — отдельное приложение (`com.biologyvr.biologyvr2`): ставится рядом с прежней версией 0.10.0 (`com.biologyvr.arteryjourney`) и не заменяет её; 0.17.0 ставится обновлением поверх 0.16.0.
-- APK **0.17.0**, versionCode **18**, ARM64/IL2CPP/OpenXR; PICO 4 / 4 Enterprise и Meta Quest 2 / Pro / 3 / 3S.
-- **В шлеме ещё не проверялась.** Автопрохождение пролога и глав 1–6 в редакторе (симуляция ввода) прошло; управление реальными контроллерами, комфорт и частота кадров (лаборатория ≈0,5 млн треугольников) — на проверке.
+- Пакет `com.biologyvr.biologyvr2` обновляется поверх 0.17.0 и 0.18.0.
+- APK 0.19.0, код версии 20. Поддерживаются PICO 4 / 4 Enterprise и Meta Quest 2 / Pro / 3 / 3S. Обе сборки используют ARM64, IL2CPP и OpenXR.
+- Проверены прохождение глав 5 и 6 в Unity и запуск обоих APK в Android-эмуляторе. Проверка в физическом шлеме остаётся открытой.
 - Исходники: `unity/BiologyVR/Assets/BiologyVR/BiologyVR2/`, сцена `Scenes/BiologyVR2.unity` (меню `Biology VR 2/Build Scene`); скрипты озвучки и модели профессора — `unity/BiologyVR/Tools/`; описание — [BIOLOGY_VR2_RU.md](unity/BiologyVR/BIOLOGY_VR2_RU.md). Комната лаборатории (пакет SecVarLab) и ассет Sci-Fi Hologram Screen Shader в репозиторий не входят — без них билдер собирает простую лабораторию и доски без фона.
 
 **Управление (VR):** левый стик — плыть (в лаборатории — идти); правый стик — вверх/вниз и поворот; A/X — рывок; левый курок — сканер; правый курок — BioTool, B — сменить способность; хват — якорь; оба хвата — сузить/расширить сосуд; Menu или Y — пауза. В меню: луч из руки + курок, B — назад.

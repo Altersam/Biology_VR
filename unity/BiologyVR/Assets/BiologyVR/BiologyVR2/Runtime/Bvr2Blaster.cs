@@ -95,8 +95,10 @@ namespace BiologyVR.V2
             {
                 if (!v || !v.gameObject.activeSelf || !v.Alive || v.debris || v.Engulfer) continue;
                 if (v.Neutralized && !v.armored) continue;
+                if (autoplay && v.WallFocus && v.armored) continue;
                 Vector3 to = v.transform.position - origin; float d = to.magnitude; if (d > range || d < 0.3f) continue;
-                float a = Vector3.Angle(dir, to) - Mathf.Atan2(v.radius * 0.5f, d) * Mathf.Rad2Deg;
+                float a = Vector3.Angle(dir, to) - Mathf.Atan2(v.TargetRadius * 0.5f, d) * Mathf.Rad2Deg;
+                if (autoplay && v.WallFocus && !v.armored) return v;
                 if (a < bestA) { bestA = a; best = v; }
             }
             return best;
@@ -153,7 +155,7 @@ namespace BiologyVR.V2
                 foreach (var v in immune.viruses)
                 {
                     if (!v || !v.gameObject.activeSelf || !v.Alive || v.debris || v.Engulfer) continue;
-                    float r = v.radius * 0.55f + 0.06f;
+                    float r = v.TargetRadius * 0.55f + 0.06f;
                     float d = DistanceToSegment(v.transform.position, p0, p1);
                     if (d < r) { float along = Vector3.Distance(p0, v.transform.position); if (along < best) { best = along; hit = v; } }
                 }
@@ -172,7 +174,7 @@ namespace BiologyVR.V2
                 Ricochets++;
                 Vector3 n = (b.t.position - p).normalized; if (n.sqrMagnitude < 0.5f) n = -b.v.normalized;
                 b.v = Vector3.Reflect(b.v, n) * 0.6f + UnityEngine.Random.insideUnitSphere * 4f; b.bounced = true; b.life = Mathf.Min(b.life, 0.35f);
-                b.t.position = p + n * (v.radius * 0.6f + 0.08f);
+                b.t.position = p + n * (v.TargetRadius * 0.6f + 0.08f);
                 fx?.Burst(b.t.position, new Color(1f, 0.85f, 0.4f), 12, 2.8f, 0.03f, 0.3f, n * 2f);
                 audioDirector?.Play("BVR2_Clang", 0.65f, UnityEngine.Random.Range(1.05f, 1.25f));
                 OnGlance?.Invoke(v); // (not immune.Glance: that one is the antibody spray's, with its own line)
@@ -190,7 +192,7 @@ namespace BiologyVR.V2
             OnHit?.Invoke(v);
         }
 
-        static float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
+        internal static float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
         {
             Vector3 ab = b - a; float l = ab.sqrMagnitude;
             if (l < 1e-8f) return Vector3.Distance(p, a);

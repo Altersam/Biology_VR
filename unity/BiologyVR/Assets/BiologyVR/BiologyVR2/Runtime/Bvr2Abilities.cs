@@ -38,7 +38,9 @@ namespace BiologyVR.V2
 
         void Update()
         {
-            if (input && input.AbilityDown && (impulseUnlocked || signalUnlocked || factorUnlocked))
+            var blaster = Bvr2Game.Instance ? Bvr2Game.Instance.blaster : null;
+            bool shooting = blaster && blaster.active;
+            if (!shooting && input && input.AbilityDown && (impulseUnlocked || signalUnlocked || factorUnlocked))
             {
                 var m = Current;
                 for (int i = 0; i < 4; i++) { m = (Mode)(((int)m + 1) % 4); if (Unlocked(m)) break; }
@@ -48,10 +50,11 @@ namespace BiologyVR.V2
             if (impulse) impulse.active = Current == Mode.Impulse && impulseUnlocked;
             if (signal) signal.active = Current == Mode.Signal && signalUnlocked;
             if (factor) factor.active = Current == Mode.Factor && factorUnlocked;
-            if (screenText) { screenText.text = Name(Current); screenText.color = ColorOf(Current); }
+            Color color = shooting ? (blaster.specific ? Bvr2Blaster.SpecificColor : Bvr2Blaster.BoltColor) : ColorOf(Current);
+            if (screenText) { screenText.text = shooting ? "АНТИТЕЛА" : Name(Current); screenText.color = color; }
             if (tint != null && tint.Length > 0)
             {
-                mpb.SetColor("_Color", ColorOf(Current));
+                mpb.SetColor("_Color", color);
                 foreach (var r in tint) if (r) r.SetPropertyBlock(mpb);
             }
         }

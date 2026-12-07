@@ -319,7 +319,7 @@ namespace BiologyVR.V2.Editor
             campaign.chapters = new List<Bvr2ChapterBase> { ch0, chapter, ch2, ch3, ch4, ch5, ch6 };
             ch6.campaign = campaign;
             // title screen, main menu and pause menu (04.11) on a holographic stage far above the lab
-            var menu = Child<Bvr2MainMenu>(gameGo, "Menu"); menu.game = game; menu.version = Bvr2AndroidBuild.Version; campaign.menu = menu;
+            var menu = Child<Bvr2MainMenu>(gameGo, "Menu"); menu.game = game; campaign.menu = menu;
             Debug.Log("[BVR2] " + Bvr2HoloFx.MenuStage(menu, device, deviceDark, glowMat));
 
             EditorSceneManager.SaveScene(scene, ScenePath);

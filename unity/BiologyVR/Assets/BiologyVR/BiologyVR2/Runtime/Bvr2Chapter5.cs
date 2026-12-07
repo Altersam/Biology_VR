@@ -28,8 +28,11 @@ namespace BiologyVR.V2
         public float PeakTemp { get; private set; }
         public int HealthyHit { get; private set; }
         public int SpotsKilledBySync { get; private set; }
+        public int GreenWallHits { get; private set; }
+        public int VioletWallCuts { get; private set; }
+        Bvr2SurgeBlade blade;
         public int Phase { get; private set; }
-        public override string StatusLine => base.StatusLine + $" · key {KeyProgress:F2} · alive {(Imm ? Imm.AliveViruses : 0)} · spots {(Imm ? Imm.SpotCount : 0)} · infectedCells {AliveInfected} · load {game.organism.viralLoad:F2} · t {game.organism.temperature:F1} · peak {PeakTemp:F1} · healthyHit {HealthyHit} · keyMistakes {(key ? key.Mistakes : 0)} · syncKills {SpotsKilledBySync} · {(game.blaster ? game.blaster.StatusLine : "")}";
+        public override string StatusLine => base.StatusLine + $" · key {KeyProgress:F2} · alive {(Imm ? Imm.AliveViruses : 0)} · spots {(Imm ? Imm.SpotCount : 0)} · infectedCells {AliveInfected} · load {game.organism.viralLoad:F2} · t {game.organism.temperature:F1} · peak {PeakTemp:F1} · healthyHit {HealthyHit} · keyMistakes {(key ? key.Mistakes : 0)} · syncKills {SpotsKilledBySync} · greenShots {GreenWallHits} · violetCuts {VioletWallCuts} · {(game.blaster ? game.blaster.StatusLine : "")}";
 
         Bvr2Immune Imm => game.immune;
         Transform board; bool hooked, glanced; float keyBonus, ambientBefore = -1;
@@ -46,16 +49,20 @@ namespace BiologyVR.V2
 
         protected override void ResetProps()
         {
+            blade?.End();
+            Imm.OnKilled -= SurgeKill;
             ResetShared();
             HideProps();
             if (board) Destroy(board.gameObject);
             if (game.abilities) { game.abilities.signalUnlocked = false; game.abilities.SetMode(Bvr2Abilities.Mode.Attract, false); }
             game.bioTool.locked = false; game.swimmer.frozen = false;
-            if (game.blaster) { game.blaster.SetActive(false); game.blaster.specific = false; }
+            if (game.blaster) { game.blaster.OnGlance -= Glanced; game.blaster.OnHit -= Hit; game.blaster.SetActive(false); game.blaster.specific = false; }
+            game.scanner.locked = false;
+            if (game.blaster) game.blaster.autoplay = false;
             RestoreBlood();
             if (ambientBefore > 0) { game.environment.ambientStrength = ambientBefore; ambientBefore = -1; }
             for (int i = 0; i < Imm.phagocytes.Count; i++) if (Imm.phagocytes[i]) { Imm.phagocytes[i].tint = new Color(0, 0, 0, 0); Imm.phagocytes[i].transform.localScale = Vector3.one; }
-            KeyProgress = 0; PeakTemp = 36.6f; HealthyHit = 0; SpotsKilledBySync = 0; Phase = 0; keyBonus = 0; glanced = false;
+            KeyProgress = 0; PeakTemp = 36.6f; HealthyHit = 0; SpotsKilledBySync = GreenWallHits = VioletWallCuts = 0; Phase = 0; keyBonus = 0; glanced = false;
         }
 
         void Hook()
@@ -213,15 +220,8 @@ namespace BiologyVR.V2
             game.bioTool.locked = true; game.abilities.SetMode(Bvr2Abilities.Mode.Attract, false);
             yield return Say("Нейтрофилы держат фланги, центр — твой. Я перенастроил BioTool: теперь он стреляет антителами. Целься и жми курок!", Mood.Surprised);
             Hud.Title("ТИР АНТИТЕЛ", "держи центр", 2.2f);
-            int hitsForBark = 0;
-            System.Action<Bvr2Virus> onGlance = v =>
-            {
-                keyBonus += 0.025f;
-                if (!glanced) { glanced = true; Prof.Say("Ёжик! От брони обычные антитела отскакивают. Но каждый рикошет помогает сканеру прочитать его шипы — ключ найдётся быстрее!", Mood.Serious); }
-                else Prof.React(Reaction.Worry);
-            };
-            System.Action<Bvr2Virus> onHit = v => { hitsForBark++; if (hitsForBark % 9 == 0) Prof.Bark(Pick("Точно в цель!", "Хороший выстрел!", "Вот это меткость!", "Ещё один готов!"), Reaction.Cheer); };
-            bl.OnGlance += onGlance; bl.OnHit += onHit;
+            hitsForBark = 0;
+            bl.OnGlance += Glanced; bl.OnHit += Hit;
             Objective("Держи центр, пока сканер ищет ключ");
             foreach (var c in cells) if (c) { c.releasing = true; c.releaseEvery = 18f; }
             Prompt("Правый курок — выстрел антителами · ёжиков тоже бей: рикошеты ускоряют ключ", "ЛКМ — выстрел антителами (наведи прицел на вирус)");
@@ -242,10 +242,22 @@ namespace BiologyVR.V2
                 Hud.SetCompass(near && Vector3.Angle(game.rig.head.transform.forward, near.transform.position - game.Head) > 45f ? near.transform.position : (Vector3?)null, "вирус");
                 yield return null;
             }
-            bl.OnGlance -= onGlance; bl.OnHit -= onHit;
+            bl.OnGlance -= Glanced; bl.OnHit -= Hit;
             bl.SetActive(false); Hud.CommCompact = false; RestoreBlood(); game.bioTool.locked = false; game.swimmer.frozen = false;
             Hud.SetCompass(null, null); NoPrompt();
             game.sound.Play("SFX_Reveal", 0.9f);
+        }
+
+        int hitsForBark;
+        void Glanced(Bvr2Virus v)
+        {
+            keyBonus += 0.025f;
+            if (!glanced) { glanced = true; Prof.Say("Ёжик! От брони обычные антитела отскакивают. Но каждый рикошет помогает сканеру прочитать его шипы — ключ найдётся быстрее!", Mood.Serious); }
+            else Prof.React(Reaction.Worry);
+        }
+        void Hit(Bvr2Virus v)
+        {
+            if (++hitsForBark % 9 == 0) Prof.Bark(Pick("Точно в цель!", "Хороший выстрел!", "Вот это меткость!", "Ещё один готов!"), Reaction.Cheer);
         }
 
         float shooterDensity = -1f;
@@ -405,46 +417,80 @@ namespace BiologyVR.V2
         IEnumerator Surge()
         {
             Beat = 6; Phase = 4;
-            var o = game.organism;
             game.sound.Play("BVR2_Alarm", 0.8f);
             for (int i = 0; i < 16; i++) SpawnLane(i % 3, i % 4 == 3);
             yield return Say("Последняя волна! Подключаю тебя к Т-киллеру: уничтожай клетки, которые успеют заразиться. Вирусы в крови берут на себя антитела.", Mood.Surprised);
-            game.sync.tKiller = true; game.sync.Begin(autoplay ? 4f : 30f); Step = "синхронизация";
+            game.sync.tKiller = true;
+            game.sync.Begin(0);
+            Step = "синхронизация";
             Hud.Title("СИНХРОНИЗАЦИЯ", "ты — Т-киллер", 2.5f);
-            Prompt("Курок на заражённую клетку — удар Т-киллера · можно и коснуться рукой", "Наведи на заражённую клетку и нажми ЛКМ");
-            float neutral = 0, autoT = 0;
-            while (game.sync.Active)
+            Prompt("Зелёные — стреляй правым курком · фиолетовые — разрезай взмахом левой",
+                "Зелёные — прицелься и нажми ЛКМ · фиолетовые вблизи — взмах ПКМ");
+            game.antibodies.unlocked = false;
+            game.scanner.locked = game.bioTool.locked = true;
+            game.abilities.SetMode(Bvr2Abilities.Mode.Attract, false);
+            var blaster = game.blaster;
+            blaster.specific = false; blaster.autoplay = autoplay; blaster.SetActive(true);
+            if (blade == null) blade = new Bvr2SurgeBlade(game, transform);
+            blade.Begin();
+            Imm.OnKilled += SurgeKill;
+            float timeLeft = autoplay ? 6f : 30f, nextPair = 0f, neutral = 0f;
+            int lane = 0;
+            while (timeLeft > 0f || GreenWallHits == 0 || VioletWallCuts == 0)
             {
-                float dt = Time.unscaledDeltaTime;
-                // plasma cells now make the specific antibodies: virions in the blood are neutralised one after another
-                neutral += dt;
-                if (neutral > 0.45f) { neutral = 0; foreach (var v in Imm.viruses) if (v.gameObject.activeSelf && v.Alive && !v.Tagged && !v.debris && v.Current == Bvr2Virus.State.Free) { v.Neutralize(); break; } }
-                // touch: hands or head close to an infected spot kill it
-                foreach (var tr in new[] { game.rig.leftHand, game.rig.rightHand, game.rig.head.transform })
-                    if (tr && Imm.KillSpotNear(tr.position, 1.8f)) { SpotsKilledBySync++; Bvr2Haptics.Both(0.6f, 0.1f); }
-                // strike from a distance along the right hand
-                if (game.input.ToolDown)
+                if (Bvr2Pause.Active) { blade.Pause(); yield return null; continue; }
+                float dt = Time.deltaTime;
+                timeLeft = Mathf.Max(0f, timeLeft - dt);
+                nextPair -= dt;
+                if (nextPair <= 0f)
                 {
-                    var hand = game.rig.rightHand; var sp = Imm.SpotAlongRay(hand.position, hand.forward, 12f, 28f);
-                    if (sp.HasValue && Imm.KillSpotNear(sp.Value, 0.5f))
-                    {
-                        SpotsKilledBySync++;
-                        var beam = game.fx.GetBeam(); if (beam != null) { Bvr2Fx.ShapeBeam(beam, hand.position, hand.forward, sp.Value, new Color(0.7f, 0.8f, 1f, 0.9f), 0.04f, 0.02f); StartCoroutine(ReleaseBeam(beam)); }
-                        game.sound.Play("BVR2_Strike", 0.8f); game.fx.Burst(sp.Value, new Color(0.7f, 0.8f, 1f), 18, 2.2f, 0.05f, 0.5f); Bvr2Haptics.Pulse(false, 0.7f, 0.08f);
-                        if (SpotsKilledBySync % 4 == 1) Prof.Bark(Pick("Попал!", "Минус одна заражённая!", "Так держать!"), Reaction.Cheer);
-                    }
+                    float s = arenaS + (lane % 3 - 1) * 4f;
+                    Imm.ExposeWallTarget(s, focusAngle + 10f, false);
+                    Imm.ExposeWallTarget(s + 1.8f, focusAngle - 10f, true);
+                    if (lane > 0 && timeLeft > 0f && Imm.AliveViruses < 16)
+                        for (int i = 0; i < 3; i++) SpawnLane((lane + i) % 3, i == 2);
+                    nextPair = 3.2f; lane++;
                 }
-                if (autoplay) { autoT += dt; if (autoT > 0.3f) { autoT = 0; var sp = Imm.NearestSpot(game.Head, 80f); if (sp.HasValue && Imm.KillSpotNear(sp.Value, 0.5f)) SpotsKilledBySync++; } }
-                var near = Imm.NearestSpot(game.Head, 60f);
-                Hud.SetCompass(near, "заражённая клетка");
-                Hud.SetObjective($"Т-киллер: {Mathf.CeilToInt(game.sync.TimeLeft)} с  ·  уничтожено {SpotsKilledBySync}  ·  вирусов {Imm.AliveViruses}");
+                blade.Tick(autoplay);
+                // The original plasma antibodies still clear free virions while the player treats the wall.
+                neutral += dt;
+                if (neutral >= 0.45f)
+                {
+                    neutral = 0f;
+                    foreach (var v in Imm.viruses)
+                        if (v.gameObject.activeSelf && v.Alive && !v.WallFocus && !v.Tagged && !v.debris && v.Current == Bvr2Virus.State.Free)
+                        { v.Neutralize(); break; }
+                }
+                Vector3? guide = null;
+                float nearest = float.MaxValue;
+                foreach (var v in Imm.viruses)
+                {
+                    if (!v.gameObject.activeSelf || !v.Alive || !v.WallFocus) continue;
+                    if (timeLeft <= 0f && (v.armored ? VioletWallCuts : GreenWallHits) > 0) continue;
+                    float distance = (v.transform.position - game.Head).sqrMagnitude;
+                    if (distance < nearest) { nearest = distance; guide = v.transform.position; }
+                }
+                Hud.SetCompass(guide, "очаг");
+                string remaining = timeLeft > 0f ? $"{Mathf.CeilToInt(timeLeft)} с" : GreenWallHits == 0 ? "выстрели в зелёный очаг" : "разрежь фиолетовый очаг";
+                Hud.SetObjective($"Последняя волна · {remaining}   Зелёных очагов сбито {GreenWallHits}   Фиолетовых разрезано {VioletWallCuts}");
                 yield return null;
             }
+            Imm.OnKilled -= SurgeKill;
+            blade.End(); blaster.SetActive(false); blaster.autoplay = false;
+            game.sync.End(); game.sync.tKiller = false;
+            game.scanner.locked = game.bioTool.locked = false;
+            game.antibodies.unlocked = true;
+            game.abilities.SetMode(Bvr2Abilities.Mode.Signal, false);
             Hud.SetCompass(null, null); NoPrompt();
-            game.sync.tKiller = false;
         }
 
-        IEnumerator ReleaseBeam(Bvr2Fx.Beam b) { yield return new WaitForSeconds(0.2f); game.fx.ReleaseBeam(b); }
+        void SurgeKill(Bvr2Virus virus, bool byPlayer)
+        {
+            if (!byPlayer || !virus.WallFocus) return;
+            if (virus.armored) VioletWallCuts++; else GreenWallHits++;
+            SpotsKilledBySync++;
+            if (SpotsKilledBySync % 4 == 1) Prof.Bark(Pick("Попал!", "Минус одна заражённая!", "Так держать!"), Reaction.Cheer);
+        }
 
         // ---------------- victory ---------------------------------------------------------------
         IEnumerator Victory()

@@ -31,8 +31,8 @@ namespace BiologyVR.V2.Editor
     /// </summary>
     public static class Bvr2AndroidBuild
     {
-        public const string Version = "0.17.0";
-        public const int AndroidCode = 18;
+        public const string Version = Bvr2MainMenu.Version;
+        public const int AndroidCode = 20;
         public const string AppId = "com.biologyvr.biologyvr2";
         public const string ProductName = "Biology VR"; // the game's name on the headset (04.11: without "2"); the package id stays
         const string MobileUrp = "Assets/BiologyVR/ArteryJourney/Generated/ArteryQuestPico_URP.asset";
@@ -46,7 +46,11 @@ namespace BiologyVR.V2.Editor
         [MenuItem("Biology VR 2/Android/Build Quest APK", false, 202)] static void MenuQuest() => Queue(Headset.Quest);
 
         /// <summary>Headless release: import live VO_*.mp3 over the synthesized bank, then both APKs (BuildOptions.None).</summary>
-        public static void BatchImportVoiceAndBuild()
+        public static void BatchImportVoiceAndBuild() => BuildBoth(true);
+
+        public static void BatchBuild() => BuildBoth(false);
+
+        static void BuildBoth(bool importVoice)
         {
             int code = 1;
             KeepAwake(true);
@@ -56,7 +60,7 @@ namespace BiologyVR.V2.Editor
                 EditorUserBuildSettings.connectProfiler = false;
                 EditorUserBuildSettings.allowDebugging = false;
                 EditorUserBuildSettings.buildAppBundle = false;
-                string voice = Bvr2VoiceImport.Import();
+                string voice = importVoice ? Bvr2VoiceImport.Import() : "existing voice bank";
                 Debug.Log("[BVR2] " + voice);
                 var results = new List<Dictionary<string, object>> { Build(Headset.Pico), Build(Headset.Quest) };
                 bool ok = results.All(r => (string)r["result"] == "Succeeded");
@@ -189,6 +193,15 @@ namespace BiologyVR.V2.Editor
 
                 string folder = Path.GetFullPath("Builds/BiologyVR2"); Directory.CreateDirectory(folder);
                 string apk = Path.Combine(folder, ApkName(headset));
+                // The two headset builds share a Gradle export. Regenerate the release dex and
+                // compressed asset outputs: stale numbered unity-classes jars collide in D8, and
+                // cloud placeholders in compressed_assets cannot be snapshotted by Gradle.
+                const string intermediates = "Library/Bee/Android/Prj/IL2CPP/Gradle/launcher/build/intermediates";
+                foreach (string output in new[] { "external_file_lib_dex_archives/release/desugarReleaseFileDependencies", "compressed_assets/release/compressReleaseAssets" })
+                {
+                    string cache = Path.Combine(intermediates, output);
+                    if (Directory.Exists(cache)) Directory.Delete(cache, true);
+                }
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Bvr2SceneBuilder.ScenePath }, locationPathName = apk, target = BuildTarget.Android, options = BuildOptions.None });
                 bool exists = File.Exists(apk) && new FileInfo(apk).Length > 0;
                 // force the APK out of the OS write cache: on 28.10 the PC dropped off right after a build and the

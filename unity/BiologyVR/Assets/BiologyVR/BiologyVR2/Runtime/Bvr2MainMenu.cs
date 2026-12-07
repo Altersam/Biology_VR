@@ -12,7 +12,7 @@ namespace BiologyVR.V2
     /// settings, about, exit. In a chapter the Menu button / Y (Tab or Esc on a PC) opens the pause menu in
     /// front of the player: the world stops (Bvr2Pause), the menu offers continue, restart the chapter,
     /// settings, chapters and the main menu. Pointing: the hand ray in VR (the hand whose trigger was pressed
-    /// last, with a laser), the screen centre on a PC; the stick / arrows and Enter work too; B / Esc — back.
+    /// last, with a laser), the mouse pointer on a PC; the stick / arrows and Enter work too; B / Esc — back.
     /// Progress and settings are kept by <see cref="Bvr2Save"/>.
     /// Was Bvr2Menu.cs until 04.11: Yandex Disk kept turning every new write of that path into conflict copies
     /// («Bvr2Menu (2).cs» …) — duplicate classes broke compilation, so the class and file were renamed.
@@ -24,7 +24,7 @@ namespace BiologyVR.V2
         public Transform stage; public Transform stand; public Transform panelSpot;
         public Transform[] spinners; public float[] spinSpeeds;
         public Material laserMaterial;
-        public string version = "0.16.0";
+        public const string Version = "0.19.0";
 
         public enum Page { None, Title, Main, Chapters, Settings, About, ConfirmExit, ConfirmReset, Pause }
         public Page Current { get; private set; } = Page.None;
@@ -37,7 +37,7 @@ namespace BiologyVR.V2
         readonly List<Btn> buttons = new List<Btn>();
         RectTransform canvas; CanvasGroup group; Image reticle; LineRenderer laser; Text blink;
         Transform pauseRoot; bool pauseMode, onStage;
-        int focus = -1, lastRayHit = -1; float openedAt, pageAt, closedAt; bool focusByNav, releasePending;
+        int focus = -1, lastRayHit = -1; float openedAt, pageAt; bool focusByNav, releasePending;
         readonly List<Text> settingValues = new List<Text>();
 
         static readonly string[] ChapterInfo =
@@ -78,7 +78,7 @@ namespace BiologyVR.V2
                 ShowTools(true);
             }
             if (game.hud) game.hud.Hidden = false;
-            if (game.input && game.input.Captured) { releasePending = true; closedAt = Time.unscaledTime; }
+            if (game.input && game.input.Captured) { releasePending = true; }
             if (laser) laser.enabled = false;
         }
 
@@ -133,7 +133,7 @@ namespace BiologyVR.V2
         void Resume()
         {
             EndPause();
-            releasePending = true; closedAt = Time.unscaledTime; if (game.hud) game.hud.Hidden = false;
+            releasePending = true; if (game.hud) game.hud.Hidden = false;
             if (laser) laser.enabled = false;
             game.sound?.Play("UI_Panel", 0.6f, 0.9f);
         }
@@ -172,7 +172,7 @@ namespace BiologyVR.V2
             reticle = Bvr2Ui.Panel(canvas, new Color(1f, 1f, 1f, 0.9f), "Reticle", Bvr2Ui.Dot);
             Bvr2Ui.Place(reticle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(22, 22), Vector2.zero);
             reticle.enabled = false;
-            focus = -1; lastRayHit = -1;
+            focus = -1; lastRayHit = -1; focusByNav = false;
             for (int i = 0; i < buttons.Count; i++) if (buttons[i].enabled) { focus = i; break; }
         }
 
@@ -189,7 +189,7 @@ namespace BiologyVR.V2
             Line(canvas, new Vector2(0, 10), 620);
             Txt(canvas, "Учебная VR-игра по биологии · 8–9 класс\nкровь, сосуды, иммунитет, гомеостаз", 34, Bvr2Style.TextDim, new Vector2(0, -60), new Vector2(1300, 100));
             blink = Txt(canvas, Xr ? "Нажмите курок, чтобы начать" : "Нажмите ЛКМ или Enter, чтобы начать", 48, Bvr2Style.Knowledge, new Vector2(0, -240), new Vector2(1300, 70), TextAnchor.MiddleCenter, FontStyle.Bold);
-            Txt(canvas, "версия " + version, 26, Bvr2Style.TextDim, new Vector2(560, -435), new Vector2(340, 40), TextAnchor.MiddleRight);
+            Txt(canvas, "версия " + Version, 26, Bvr2Style.TextDim, new Vector2(560, -435), new Vector2(340, 40), TextAnchor.MiddleRight);
             Txt(canvas, Bvr2Save.HasProgress ? "С возвращением! Ваш прогресс сохранён." : "Профессор ждёт вас в лаборатории.", 28, Bvr2Style.TextDim, new Vector2(-380, -435), new Vector2(700, 40), TextAnchor.MiddleLeft);
         }
 
@@ -277,7 +277,7 @@ namespace BiologyVR.V2
 
         void BuildAbout()
         {
-            Header("ОБ ИГРЕ", "Biology VR · версия " + version);
+            Header("ОБ ИГРЕ", "Biology VR · версия " + Version);
             string body =
                 "Учебная VR-игра о крови и сосудах для 8–9 классов. Пролог в лаборатории профессора и шесть глав внутри одной артерии: " +
                 "«Поток», «Бляшка», «Первый контакт», «Прорыв», «Очаг», «Гомеостаз». Наблюдай, предсказывай, проверяй: сканер собирает знания, " +
@@ -287,7 +287,7 @@ namespace BiologyVR.V2
                 "<b>Компьютер:</b> WASD — движение · мышь — взгляд · Пробел / C — вверх / вниз · ПКМ или F — сканер · ЛКМ — BioTool · Q — способность · " +
                 "E — якорь · Shift — рывок · Tab или Esc — пауза.";
             var t = Txt(canvas, body, 31, Bvr2Style.Text, new Vector2(-40, -25), new Vector2(1300, 540), TextAnchor.UpperLeft); t.lineSpacing = 1.15f; Bvr2Ui.Fit(t, 22, 31);
-            Txt(canvas, "Проект Biology VR · github.com/Altersam/Biology_VR_App\nГолос профессора — синтез речи · лаборатория — по ассету SecVarLab", 25, Bvr2Style.TextDim, new Vector2(130, -400), new Vector2(1100, 80), TextAnchor.MiddleRight);
+            Txt(canvas, "Проект Biology VR · github.com/Altersam/Biology_VR_App\nЛаборатория — по ассету SecVarLab", 25, Bvr2Style.TextDim, new Vector2(130, -400), new Vector2(1100, 80), TextAnchor.MiddleRight);
             Back(new Vector2(-560, -410));
         }
 
@@ -322,8 +322,8 @@ namespace BiologyVR.V2
 
         void Hint()
         {
-            string h = Xr ? "наведите луч и нажмите курок  ·  B — назад" : "наведите прицел и нажмите ЛКМ  ·  ↑ ↓ и Enter  ·  Esc — назад";
-            if (Current == Page.Main) h = Xr ? "наведите луч и нажмите курок" : "наведите прицел и нажмите ЛКМ  ·  ↑ ↓ и Enter";
+            string h = Xr ? "наведите луч и нажмите курок  ·  B — назад" : "щёлкните по кнопке мышью  ·  ↑ ↓ и Enter  ·  Esc — назад";
+            if (Current == Page.Main) h = Xr ? "наведите луч и нажмите курок" : "щёлкните по кнопке мышью  ·  ↑ ↓ и Enter";
             Txt(canvas, h, 26, Bvr2Style.TextDim, new Vector2(Current == Page.Chapters || Current == Page.Settings ? 140 : 0, -440), new Vector2(1000, 40));
         }
 
@@ -415,7 +415,7 @@ namespace BiologyVR.V2
             if (!IsOpen)
             {
                 // the click that closed the menu must not reach the game: give the controls back once the trigger is up
-                if (releasePending && (!input.UiTriggerHeld || Time.unscaledTime - closedAt > 1.2f)) { releasePending = false; input.Captured = false; }
+                if (releasePending && !input.UiTriggerHeld) { releasePending = false; input.Captured = false; }
                 // in a chapter: the Menu button / Y (Tab, Esc) pauses the game
                 if (!releasePending && input.PauseDown && game.campaign && game.campaign.Current && !game.campaign.Current.autoplay) OpenPause();
                 return;
@@ -430,7 +430,7 @@ namespace BiologyVR.V2
 
             // pointer
             Transform hand = Xr ? (input.UiHandLeft ? game.rig.leftHand : game.rig.rightHand) : game.rig.head.transform;
-            var ray = new Ray(hand.position, hand.forward);
+            var ray = game.rig.UiRay(hand);
             int hit = Hit(ray, out Vector3 point, out bool onCanvas);
             if (hit != lastRayHit) { if (hit >= 0 && buttons[hit].enabled) { SetFocus(hit); focusByNav = false; } lastRayHit = hit; }
             if (reticle)
@@ -473,7 +473,7 @@ namespace BiologyVR.V2
             {
                 // a trigger / mouse click presses the button under the pointer; Enter (or a trigger after
                 // stepping with the stick) presses the focused one
-                int target = hit >= 0 ? hit : (input.UiKeyConfirm || focusByNav) ? focus : -1;
+                int target = input.UiKeyConfirm || (Xr && focusByNav) ? focus : hit;
                 if (target >= 0 && target < buttons.Count && buttons[target].enabled) { Click(target); return; }
             }
             if (ready && input.UiBackDown) { GoBack(); return; }

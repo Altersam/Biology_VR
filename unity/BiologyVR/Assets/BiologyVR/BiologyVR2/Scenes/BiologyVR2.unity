@@ -37478,7 +37478,6 @@ MonoBehaviour:
   - 7
   - -4
   laserMaterial: {fileID: 2100000, guid: 052b2d571a5795c4b9d64136c850bb92, type: 2}
-  version: 0.16.0
 --- !u!1 &1614171058
 GameObject:
   m_ObjectHideFlags: 0

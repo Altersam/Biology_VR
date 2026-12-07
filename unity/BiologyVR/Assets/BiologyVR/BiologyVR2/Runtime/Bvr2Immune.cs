@@ -21,7 +21,7 @@ namespace BiologyVR.V2
 
         public readonly List<Bvr2Virus> viruses = new List<Bvr2Virus>();
         readonly List<Spot> spots = new List<Spot>();
-        class Spot { public Transform t; public float s, angle, releaseAt; public int left; public Renderer r; }
+        class Spot { public Transform t; public float s, angle, releaseAt; public int left; public Bvr2Virus core; }
 
         public event Action<Bvr2Virus> OnTagged, OnLanded, OnEscaped;
         public event Action<Bvr2Virus, bool> OnKilled;            // virus, by the player directly
@@ -53,7 +53,7 @@ namespace BiologyVR.V2
             }
         }
 
-        public Bvr2Virus Spawn(float s, float angle, float r01, float seek = 1f, float infectSeconds = 6f, bool armored = false)
+        public Bvr2Virus Spawn(float s, float angle, float r01, float seek = 1f, float infectSeconds = 6f, bool armored = false, bool wallTarget = false)
         {
             Bvr2Virus v = null;
             if (armored && !hedgehogTemplate) armored = false;
@@ -61,7 +61,7 @@ namespace BiologyVR.V2
             if (!v)
             {
                 int live = 0; foreach (var x in viruses) if (x.gameObject.activeSelf) live++;
-                if (live >= maxAlive) return null;
+                if (live >= maxAlive && !wallTarget) return null;
                 v = Instantiate(armored ? hedgehogTemplate : virusTemplate, transform); v.armored = armored; v.name = (armored ? "Hedgehog " : "Virus ") + viruses.Count; viruses.Add(v);
             }
             v.Init(this, s, angle, r01, seek, infectSeconds);
@@ -91,7 +91,7 @@ namespace BiologyVR.V2
             {
                 if (!v.gameObject.activeSelf || !v.Alive || v.Engulfer) continue;
                 if (v.debris && !includeDebris) continue;
-                if (forPhagocyte && v.armored && !v.Tagged) continue; // a phagocyte cannot get a grip on bare armour
+                if (forPhagocyte && (v.WallFocus || (v.armored && !v.Tagged))) continue; // a phagocyte cannot get a grip on bare armour
                 if (taggedOnly && !v.Tagged) continue;
                 float d = (v.transform.position - p).sqrMagnitude; if (d < bd) { bd = d; best = v; }
             }
@@ -182,13 +182,19 @@ namespace BiologyVR.V2
             for (int i = 0; i < spots.Count; i++)
             {
                 var sp = spots[i]; if (!sp.t || (sp.t.position - p).sqrMagnitude > radius * radius) continue;
-                spots.RemoveAt(i);
-                if (organism) organism.viralLoad = Mathf.Max(0, organism.viralLoad - loadPerInfection);
-                StartCoroutine(Apoptose(sp.t));
-                OnSpotKilled?.Invoke(sp.t.position);
+                RemoveSpot(i);
                 return true;
             }
             return false;
+        }
+
+        void RemoveSpot(int index)
+        {
+            var sp = spots[index];
+            spots.RemoveAt(index);
+            if (organism) organism.viralLoad = Mathf.Max(0, organism.viralLoad - loadPerInfection);
+            StartCoroutine(Apoptose(sp.t));
+            OnSpotKilled?.Invoke(sp.t.position);
         }
 
         System.Collections.IEnumerator Apoptose(Transform t)
@@ -211,6 +217,9 @@ namespace BiologyVR.V2
 
         public void NotifyKilled(Bvr2Virus v, bool byPlayer)
         {
+            if (byPlayer && v.WallFocus)
+                for (int i = 0; i < spots.Count; i++)
+                    if (spots[i].t == v.WallFocus) { RemoveSpot(i); break; }
             Killed++; if (v.Tagged) KilledTagged++;
             // combo: kills that follow each other quickly
             if (Time.time - lastComboAt < 3f) Combo++; else Combo = 1;
@@ -228,13 +237,49 @@ namespace BiologyVR.V2
             if (organism) organism.viralLoad = Mathf.Clamp01(organism.viralLoad + loadPerInfection);
             Vector3 p = vessel.SurfacePoint(s, angle, 0.05f);
             fx?.Burst(p, new Color(0.6f, 1f, 0.3f), 18, 1.2f, 0.05f, 0.6f);
-            if (spotTemplate)
-            {
-                var t = Instantiate(spotTemplate, transform); t.gameObject.SetActive(true);
-                t.position = p; t.rotation = Quaternion.LookRotation(vessel.Centre(s) - p);
-                spots.Add(new Spot { t = t, s = s, angle = angle, releaseAt = Time.time + replicateAfter, left = replicate ? 2 : 0, r = t.GetComponentInChildren<Renderer>() });
-            }
+            if (spotTemplate) CreateSpot(s, angle);
             OnInfected?.Invoke(p);
+        }
+
+        Spot CreateSpot(float s, float angle)
+        {
+            var t = Instantiate(spotTemplate, transform);
+            t.position = vessel.SurfacePoint(s, angle, 0.05f);
+            t.rotation = Quaternion.LookRotation(vessel.Centre(s) - t.position);
+            t.gameObject.SetActive(true);
+            var spot = new Spot { t = t, s = s, angle = angle, releaseAt = Time.time + replicateAfter, left = replicate ? 2 : 0 };
+            spots.Add(spot);
+            return spot;
+        }
+
+        public void ExposeWallTarget(float s, float angle, bool violet)
+        {
+            // Reserve room for a pair of objectives even when a swarm fills the ordinary virus pool.
+            int live = 0;
+            Vector3 lane = vessel.SurfacePoint(s, angle, 0.05f);
+            Spot nearest = null;
+            float best = 36f;
+            foreach (var spot in spots)
+            {
+                if (spot.core && spot.core.Alive && spot.core.WallFocus == spot.t)
+                {
+                    if (spot.core.armored == violet) live++;
+                    continue;
+                }
+                float d = (lane - spot.t.position).sqrMagnitude;
+                if (d < best) { nearest = spot; best = d; }
+            }
+            if (live >= 2) return;
+            var target = Spawn(s, angle, 0.8f, 0f, 7f, violet, true);
+            if (!target) return;
+            var focus = nearest ?? CreateSpot(s, angle);
+            focus.core = target;
+            target.ExposeAt(focus.t);
+            Color tint = violet ? new Color(0.82f, 0.38f, 1f) : new Color(0.48f, 1f, 0.17f);
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", tint); block.SetColor("_Color", tint); block.SetColor("_Emission", tint * 0.38f);
+            foreach (var renderer in focus.t.GetComponentsInChildren<Renderer>()) renderer.SetPropertyBlock(block);
+            fx?.Shock(target.transform.position, focus.t.forward, tint, 0.12f, 1.2f, 0.38f);
         }
 
         void Update()

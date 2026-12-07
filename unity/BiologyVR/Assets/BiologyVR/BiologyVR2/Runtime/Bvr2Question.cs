@@ -52,13 +52,14 @@ namespace BiologyVR.V2
                 Bvr2Ui.Fit(texts[i], 26, 44);
             }
             var hint = Bvr2Ui.Rect(canvas, "Hint", new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 56));
-            Bvr2Ui.Label(hint, rig.IsXR ? "наведи BioTool и нажми курок" : $"наведи прицел и нажми ЛКМ  ·  или клавиши 1–{options.Length}", 30, Bvr2Style.TextDim, TextAnchor.MiddleCenter);
+            Bvr2Ui.Label(hint, rig.IsXR ? "наведи BioTool и нажми курок" : $"щёлкни по ответу мышью  ·  или клавиши 1–{options.Length}", 30, Bvr2Style.TextDim, TextAnchor.MiddleCenter);
             audioDirector?.Play("UI_Panel", 0.8f);
             root.localScale = Vector3.one * 0.6f;
             int chosen = -1; float t = 0;
             while (chosen < 0)
             {
                 if (cancelled || !root) yield break;
+                if (Bvr2Pause.Active || input.Captured) { yield return null; continue; }
                 t += Time.unscaledDeltaTime; root.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(t / 0.3f));
                 int h = Hover();
                 if (h != hover) { hover = h; if (h >= 0) { audioDirector?.Play("UI_Hover", 0.5f); Bvr2Haptics.Pulse(false, 0.15f, 0.03f); } }
@@ -91,7 +92,7 @@ namespace BiologyVR.V2
         int Hover()
         {
             var hand = rig.IsXR ? rig.rightHand : rig.head.transform;
-            var ray = new Ray(hand.position, hand.forward);
+            var ray = rig.UiRay(hand);
             for (int i = 0; i < cards.Length; i++)
             {
                 var rt = cards[i].rectTransform; var plane = new Plane(-rt.forward, rt.position);

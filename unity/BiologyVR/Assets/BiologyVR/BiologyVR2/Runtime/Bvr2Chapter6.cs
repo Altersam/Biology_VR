@@ -277,12 +277,14 @@ namespace BiologyVR.V2
             foreach (var c in chapters)
             {
                 if (!c) continue;
-                bool done = c.Finished || c == this; int st = c == this ? Stars : c.Finished ? c.Stars : 0;
-                total += st; max += 3;
+                bool done = c.Finished || c == this || Bvr2Save.Done(c.Number);
+                bool scored = c.Number > 0;
+                int st = Mathf.Max(c == this ? Stars : c.Finished ? c.Stars : 0, Bvr2Save.Stars(c.Number));
+                if (scored) { total += st; max += 3; }
                 var r = Bvr2Ui.Rect(canvas, "Row " + row, new Vector2(0, 1), new Vector2(1, 1), new Vector2(50, -220 - row * 92), new Vector2(-50, -140 - row * 92));
                 Bvr2Ui.Panel(r, new Color(0.03f, 0.1f, 0.13f, row % 2 == 0 ? 0.9f : 0.7f), "Back");
-                Bvr2Ui.Label(Bvr2Ui.Rect(r, "Name", new Vector2(0, 0), new Vector2(0.7f, 1), new Vector2(26, 0), Vector2.zero), $"Глава {c.Number} · «{c.Title}»", 40, done ? Bvr2Style.Text : Bvr2Style.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
-                Bvr2Ui.Label(Bvr2Ui.Rect(r, "Stars", new Vector2(0.7f, 0), new Vector2(1, 1), Vector2.zero, new Vector2(-26, 0)), done ? new string('★', st) + new string('☆', 3 - st) : "не пройдена", done ? 50 : 32, done ? Bvr2Style.Knowledge : Bvr2Style.TextDim, TextAnchor.MiddleRight, FontStyle.Bold);
+                Bvr2Ui.Label(Bvr2Ui.Rect(r, "Name", new Vector2(0, 0), new Vector2(0.7f, 1), new Vector2(26, 0), Vector2.zero), (scored ? $"Глава {c.Number}" : "Пролог") + $" · «{c.Title}»", 40, done ? Bvr2Style.Text : Bvr2Style.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+                Bvr2Ui.Label(Bvr2Ui.Rect(r, "Stars", new Vector2(0.7f, 0), new Vector2(1, 1), Vector2.zero, new Vector2(-26, 0)), scored ? (done ? new string('★', st) + new string('☆', 3 - st) : "не пройдена") : (done ? "пройден" : "не пройден"), scored && done ? 50 : 32, done ? Bvr2Style.Knowledge : Bvr2Style.TextDim, TextAnchor.MiddleRight, FontStyle.Bold);
                 row++;
             }
             string summary = $"Звёзды: {total} из {max}   ·   Знания в справочнике: {game.codex.FoundCount} из {game.codex.entries.Count}   ·   Показатели организма: в норме";

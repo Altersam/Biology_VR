@@ -10,8 +10,8 @@ namespace BiologyVR.V2
     /// burst, a whoosh and +1 combo; a slow touch still engulfs. Viruses tagged by antibodies (opsonised) are
     /// caught from almost twice as far — the biology of opsonisation as a feel. A cell holds <see cref="stomach"/>
     /// virions, then digests for a moment (it glows and cannot eat), so both hands get used. Armoured "hedgehogs"
-    /// bounce off until specific antibodies neutralise them. As a T-killer (chapter 5) the hands only glow and
-    /// the chapter handles touching infected cells. The view is seen through a light membrane; tools are put away.
+    /// bounce off until specific antibodies neutralise them. As a T-killer (chapter 5) the hands carry the blade and blaster and
+    /// the chapter handles the infected wall. The view is seen through a light membrane; tools are put away.
     /// </summary>
     public sealed class Bvr2Sync : MonoBehaviour
     {
@@ -26,7 +26,7 @@ namespace BiologyVR.V2
         public float assistSpeed = 2.8f;
         [Tooltip("While synchronised the player may come this close to the wall (virions settle there).")] public float wallMarginSynced = 0.5f;
         float wallMarginBefore = -1f;
-        [Tooltip("Chapter 5: the player becomes a T-killer — faster, kills infected cells (the chapter handles the touch), does not eat virions.")]
+        [Tooltip("Chapter 5: the player becomes a T-killer — faster, kills infected cells (the chapter handles the weapons), does not eat virions.")]
         public bool tKiller;
         public bool Active { get; private set; }
         public bool Endless { get; private set; }
@@ -98,8 +98,8 @@ namespace BiologyVR.V2
         {
             if (hands[0] == null) { hands[0] = MakeHand(rig.leftHand, true); hands[1] = MakeHand(rig.rightHand, false); }
             Active = true; Endless = seconds <= 0; TimeLeft = Endless ? 0 : seconds; Eaten = 0; Slashes = 0; Combo = 0; BestCombo = 0; Bounces = 0; lastEat = -10f; bounced.Clear();
-            foreach (var g in hideWhileSynced) if (g) g.SetActive(false);
-            foreach (var h in hands) { h.blob.gameObject.SetActive(true); h.fill = 0; h.digest = 0; h.hasPrev = false; if (h.trail) { h.trail.Clear(); h.trail.emitting = false; } }
+            if (!tKiller) foreach (var g in hideWhileSynced) if (g) g.SetActive(false);
+            foreach (var h in hands) { h.blob.gameObject.SetActive(!tKiller); h.fill = 0; h.digest = 0; h.hasPrev = false; if (h.trail) { h.trail.Clear(); h.trail.emitting = false; } }
             if (swimmer) { maxSwimBefore = swimmer.maxSwim; swimmer.maxSwim *= tKiller ? 1.5f : 0.95f; wallMarginBefore = swimmer.wallMargin; swimmer.wallMargin = Mathf.Min(swimmer.wallMargin, wallMarginSynced); }
             rig.Fade(Color.white, 0.9f, 50f); rig.FadeTo(Color.white, 0f, 1.2f);
             audioDirector?.Play("BVR2_Sync", 1f);

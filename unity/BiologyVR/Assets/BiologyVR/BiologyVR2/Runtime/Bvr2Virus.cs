@@ -30,10 +30,28 @@ namespace BiologyVR.V2
         bool escapeRoll; Vector3 wobble; MaterialPropertyBlock mpb; float spin; Transform absorbInto; Vector3 anchorPos; bool anchored; float neutralT, anchoredT;
         /// <summary>Debris: seconds before it is cleared on its own (0 = stays until eaten).</summary>
         public float fadeAfter;
+        // Final surge only. The exposed target and its infected wall cell are a single objective.
+        public Transform WallFocus { get; private set; }
+        public float TargetRadius => WallFocus && armored ? radius * 0.46f : radius;
+
+        public void ExposeAt(Transform focus)
+        {
+            WallFocus = focus;
+            anchored = true;
+            anchorPos = focus.position + focus.forward * 0.75f;
+            transform.position = anchorPos;
+            transform.localScale = Vector3.one * TargetRadius;
+        }
+
+        public void ApproachBlade(Vector3 destination, float step)
+        {
+            anchorPos = Vector3.MoveTowards(anchorPos, destination, step);
+        }
 
         public void Init(Bvr2Immune owner, float s0, float angle0, float r0, float seekSpeed, float infectSeconds)
         {
             immune = owner; vessel = owner.vessel; organism = owner.organism;
+            WallFocus = null; fadeAfter = 0f; anchoredT = 0f;
             s = s0; angle = angle0; r01 = r0; seek = seekSpeed; infectTime = infectSeconds;
             targetS = s0 + Random.Range(-4f, 8f); targetAngle = angle0 + Random.Range(-50f, 50f);
             tag = 0; TaggedAt = -1; InfectProgress = 0; Engulfer = null; knock = Vector3.zero; absorbInto = null; Current = State.Free; phase = Random.value * 10f; anchored = false; Neutralized = false; neutralT = 0;

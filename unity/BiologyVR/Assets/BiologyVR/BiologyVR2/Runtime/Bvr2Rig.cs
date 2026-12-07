@@ -105,15 +105,28 @@ namespace BiologyVR.V2
         {
             if (XRSettings.isDeviceActive != IsXR) ApplyMode(XRSettings.isDeviceActive);
             if (!IsXR) DesktopLook();
-            else if (input && input.SnapTurn != 0) SnapTurn(input.SnapTurn * snapDegrees);
+            else if (input && !input.Captured && input.SnapTurn != 0) SnapTurn(input.SnapTurn * snapDegrees);
+        }
+
+        bool desktopUiActive;
+        bool DesktopUi => input && (input.Captured || (Bvr2Game.Instance && Bvr2Game.Instance.question && Bvr2Game.Instance.question.Showing));
+
+        public Ray UiRay(Transform hand)
+        {
+            if (!IsXR && Mouse.current != null) return head.ScreenPointToRay(Mouse.current.position.ReadValue());
+            return new Ray(hand.position, hand.forward);
         }
 
         void DesktopLook()
         {
             var mouse = Mouse.current;
-            if (mouse != null && Application.isFocused && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) && Cursor.lockState != CursorLockMode.Locked) Cursor.lockState = CursorLockMode.Locked;
+            bool ui = DesktopUi;
+            if (ui) Cursor.lockState = CursorLockMode.None;
+            else if (mouse != null && Application.isFocused && (desktopUiActive || mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame))
+                Cursor.lockState = CursorLockMode.Locked;
+            desktopUiActive = ui;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
-            bool look = mouse != null && (Cursor.lockState == CursorLockMode.Locked || mouse.middleButton.isPressed);
+            bool look = !ui && mouse != null && (Cursor.lockState == CursorLockMode.Locked || mouse.middleButton.isPressed);
             if (look && input) { Yaw += input.Look.x * mouseSensitivity; Pitch = Mathf.Clamp(Pitch - input.Look.y * mouseSensitivity, -80, 80); }
             transform.rotation = Quaternion.Euler(0, Yaw, 0);
             head.transform.localRotation = Quaternion.Euler(Pitch, 0, 0);
