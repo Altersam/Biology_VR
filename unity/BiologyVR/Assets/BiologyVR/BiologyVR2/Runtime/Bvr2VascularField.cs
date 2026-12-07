@@ -23,11 +23,15 @@ namespace BiologyVR.V2
         public float Effective => Factor * scenarioFactor;   // what the vessel actually does
         public bool Grabbing { get; private set; }
         float startDistance, startFactor, glow; MaterialPropertyBlock mpb;
+        bool showBoundaryRings;
         static readonly int FieldId = Shader.PropertyToID("_B2_Field"), FieldColorId = Shader.PropertyToID("_B2_FieldColor");
 
         void Awake() { mpb = new MaterialPropertyBlock(); }
 
-        public void Activate(float sCentre, float half) { centre = sCentre; halfWidth = half; active = true; }
+        public void Activate(float sCentre, float half, bool showRings = true)
+        {
+            centre = sCentre; halfWidth = half; active = true; showBoundaryRings = showRings;
+        }
         public void Deactivate() { active = false; Grabbing = false; }
         public void SetFactor(float f) { Factor = Mathf.Clamp(f, minFactor, maxFactor); }
 
@@ -67,7 +71,7 @@ namespace BiologyVR.V2
             // visual rings at both ends of the controlled stretch
             if (ringA && ringB)
             {
-                bool show = on;
+                bool show = on && showBoundaryRings;
                 ringA.gameObject.SetActive(show); ringB.gameObject.SetActive(show);
                 if (show)
                 {

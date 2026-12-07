@@ -350,8 +350,8 @@ namespace BiologyVR.V2.Editor
             var gate = go.AddComponent<Bvr2Gate>();
             gate.ring = Part("Ring", torus, mat, go.transform, Vector3.zero, Vector3.one).GetComponent<Renderer>();
             gate.inner = Part("Membrane", disc, inner, go.transform, Vector3.zero, Vector3.one * 0.97f).GetComponent<Renderer>();
-            Part("Ring Outer", torus, mat, go.transform, Vector3.zero, Vector3.one * 1.12f);
             go.transform.localScale = Vector3.one * gate.radius;
+            go.SetActive(false);
             return gate;
         }
 

@@ -110,7 +110,6 @@ namespace BiologyVR.V2
             game.field.unlocked = startBeat >= 3; game.field.Deactivate(); game.field.scenarioFactor = 1; game.field.SetFactor(1);
             game.environment.alarm = 0; game.environment.windowOn = false;
             game.scanner.locked = startBeat == 0; game.bioTool.locked = startBeat <= 1;
-            game.scanner.allowPlasma = false;
             game.sound.Mood("calm");
             if (startBeat <= 0) { yield return Intro(); yield return Tutorial(); }
             else { game.swimmer.Teleport(game.vessel.Centre(startS + 120f * startBeat), game.vessel.Tangent(startS + 120f * startBeat)); Prof.Appear(true); game.scanner.locked = false; }
@@ -141,22 +140,16 @@ namespace BiologyVR.V2
         IEnumerator Tutorial()
         {
             Beat = 0;
-            var v = game.vessel;
             float[] ss = { 36, 56, 76, 96, 116, 140 };
             float[] rr = { 0, 2.6f, 2.8f, 2.6f, 1.6f, 3.0f };
             float[] aa = { 0, 90, 0, 210, 300, 160 };
-            for (int i = 0; i < tutorialGates.Count && i < ss.Length; i++)
-            {
-                var g = tutorialGates[i]; g.s = ss[i];
-                Place(g.transform, ss[i], rr[i], aa[i]); g.ResetGate(); g.isNext = i == 0;
-            }
             Objective("Проплыви сквозь кольца");
             Prompt("Левый стик — плыть  ·  правый стик ↑↓ — вверх / вниз", "W A S D — плыть  ·  Пробел / Ctrl — вверх / вниз  ·  мышь — обзор");
             int passed = 0;
             for (int i = 0; i < tutorialGates.Count; i++)
             {
-                var g = tutorialGates[i]; g.isNext = true;
-                if (i + 1 < tutorialGates.Count) tutorialGates[i + 1].gameObject.SetActive(true);
+                var g = tutorialGates[i];
+                g.Open(game, ss[i], rr[i], aa[i]);
                 if (i == 4) { Prompt("A или X — рывок", "Shift — рывок"); Prof.Say("Последние кольца далеко. Попробуй рывок!", Mood.Smile); }
                 while (!g.passed)
                 {
@@ -164,16 +157,14 @@ namespace BiologyVR.V2
                     Hud.SetCompass(g.transform.position, "кольцо");
                     if (autoplay) g.ForcePass();
                     // missed it? the current carried you past – move the ring ahead of you
-                    if (!g.passed && game.PlayerS > g.s + 6f) { g.s = game.PlayerS + 18f; Place(g.transform, g.s, rr[i] * 0.6f, aa[i]); }
+                    g.RecoverIfMissed(game, 18f, rr[i] * 0.6f, aa[i]);
                     yield return null;
                 }
                 passed++;
-                game.fx.Shock(g.transform.position, g.transform.forward, Bvr2Style.Good, 0.5f, 3f, 0.6f);
                 game.fx.Burst(g.transform.position, Bvr2Style.Ally, 30, 3f, 0.06f, 0.7f);
                 game.sound.Play("BVR2_Gate", 0.8f, 1f + passed * 0.06f);
                 Bvr2Haptics.Both(0.4f, 0.08f);
                 Hud.Toast($"{passed} / {tutorialGates.Count}", Bvr2Style.Good, 1f);
-                g.isNext = false;
             }
             Hud.SetCompass(null, null); NoPrompt();
             yield return Say("Да ты прирождённый пловец! Чувствуешь, как поток то толкает, то отпускает? Это сердце качает кровь толчками.", Mood.Smile);
@@ -194,13 +185,12 @@ namespace BiologyVR.V2
             // 1) red cell — scanner introduced
             game.scanner.locked = false;
             Objective("Отсканируй красную клетку");
-            Prompt("Левый курок (держи) — сканер", "ПКМ или F (держи) — сканер");
             yield return WaitScan("rbc", () => Pick(CellKind.RedCell));
             yield return WaitKnowledge();
             // 2) leukocyte — rare, glowing, find it
-            int w = blood.Inject(CellKind.WhiteCell, 22f, 0.55f, UnityEngine.Random.Range(0f, 360f));
             Objective("Найди белую клетку — лейкоцит");
             yield return Say("Теперь найди охранника. Белая клетка, крупнее остальных. Их совсем мало.", Mood.Neutral);
+            int w = blood.Inject(CellKind.WhiteCell, 14f, 0.55f, UnityEngine.Random.Range(0f, 360f));
             yield return WaitScan("wbc", () => Pick(CellKind.WhiteCell), () => w >= 0 && !blood.IsHidden(w) ? blood.PositionOf(w) : (Vector3?)null, "лейкоцит");
             yield return WaitKnowledge();
             // 3) platelet — the smallest
@@ -210,17 +200,16 @@ namespace BiologyVR.V2
             yield return WaitKnowledge();
             yield return Say(right1 ? "В точку! На один лейкоцит здесь приходятся сотни эритроцитов — красных в крови подавляющее большинство." : "Сюрприз: на один лейкоцит здесь сотни эритроцитов! Глаза обманывают, а счёт — нет.", Mood.Smile);
             // 4) plasma — what is between the cells
-            game.scanner.allowPlasma = true;
             Objective("Отсканируй то, что между клетками");
             yield return Say("А что же между клетками? Направь сканер в пустоту между ними.", Mood.Serious);
             yield return WaitScan("plasma", () => game.Head + game.rig.head.transform.forward * 3f);
             yield return WaitKnowledge();
             // 5) attraction — take samples
-            game.bioTool.locked = false;
             samples.Clear(); Counters();
             Objective("Возьми образцы: эритроцит, лейкоцит, тромбоцит");
             Prompt("Правый курок (держи) — Притяжение: тянет клетку к тебе", "ЛКМ (держи) — Притяжение: тянет клетку к тебе");
             yield return Say("Включаю твоё Притяжение. Возьми по образцу каждого вида — для лаборатории.", Mood.Smile);
+            game.bioTool.locked = false;
             Hud.Toast("+ СПОСОБНОСТЬ · ПРИТЯЖЕНИЕ", Bvr2Style.Ally, 2.4f);
             game.sound.Play("SFX_Reveal", 0.8f);
             int w2 = -1;
@@ -254,11 +243,10 @@ namespace BiologyVR.V2
 
         IEnumerator WaitScan(string id, Func<Vector3> autoPoint, Func<Vector3?> compass = null, string compassName = "")
         {
-            bool done = game.codex.Has(id);
-            void H(string got, Vector3 at, bool first) { if (got == id) done = true; }
-            game.scanner.OnScan += H;
+            game.scanner.BeginObjective(id);
+            Prompt("Левый курок (держи) — сканер", "ПКМ или F (держи) — сканер");
             float stuck = 0;
-            while (!done)
+            while (game.scanner.NeedsScan(id))
             {
                 if (compass != null) { var c = compass(); Hud.SetCompass(c, compassName); }
                 if (autoplay) game.scanner.ForceScan(id, autoPoint());
@@ -266,7 +254,6 @@ namespace BiologyVR.V2
                 if (stuck > 25f && !autoplay) { stuck = 0; Prof.Say("Держи курок, пока кольцо сканера не заполнится.", Mood.Neutral); }
                 yield return null;
             }
-            game.scanner.OnScan -= H;
             Hud.SetCompass(null, null); NoPrompt();
         }
 
@@ -302,21 +289,21 @@ namespace BiologyVR.V2
             Objective("Отсканируй три оболочки стенки");
             Prompt("Левый курок на кольцо — сканировать слой", "ПКМ / F на кольцо — сканировать слой");
             yield return Say("Смотри: я приоткрыл окно прямо в стенке артерии. Под ним три слоя, как в слоёном пироге. Изучи каждый.", Mood.Smile);
-            bool unlockedField = false;
             var layers = new[] { intima, media, adventitia };
-            while (!(game.codex.Has("intima") && game.codex.Has("media") && game.codex.Has("adventitia")))
+            var scanner = game.scanner;
+            scanner.BeginObjective("intima", "media", "adventitia");
+            while (scanner.NeedsScan("intima") || scanner.NeedsScan("media") || scanner.NeedsScan("adventitia"))
             {
-                Hud.SetObjective($"Оболочки стенки: {(game.codex.Has("intima") ? "✓" : "1")} внутренняя  {(game.codex.Has("media") ? "✓" : "2")} средняя  {(game.codex.Has("adventitia") ? "✓" : "3")} наружная");
+                Hud.SetObjective($"Оболочки стенки: {(scanner.NeedsScan("intima") ? "1" : "✓")} внутренняя  {(scanner.NeedsScan("media") ? "2" : "✓")} средняя  {(scanner.NeedsScan("adventitia") ? "3" : "✓")} наружная");
                 if (autoplay)
                 {
-                    for (int i = 0; i < layers.Length; i++) if (!game.codex.Has(layers[i].codexId)) { game.scanner.ForceScan(layers[i].codexId, layerMarkers != null && i < layerMarkers.Length && layerMarkers[i] ? layerMarkers[i].position : layers[i].transform.position); break; }
+                    for (int i = 0; i < layers.Length; i++) if (scanner.NeedsScan(layers[i].codexId)) { scanner.ForceScan(layers[i].codexId, layerMarkers != null && i < layerMarkers.Length && layerMarkers[i] ? layerMarkers[i].position : layers[i].transform.position); break; }
                 }
-                if (game.codex.Has("media") && !unlockedField) { unlockedField = true; }
                 // the marker of the next layer pulses brighter; the compass points at it if it is out of view
                 Transform next = null;
                 for (int i = 0; i < layers.Length; i++)
                 {
-                    if (game.codex.Has(layers[i].codexId)) continue;
+                    if (!scanner.NeedsScan(layers[i].codexId)) continue;
                     var m = layerMarkers != null && i < layerMarkers.Length ? layerMarkers[i] : null;
                     if (!m) continue;
                     if (!next) next = m;
@@ -324,7 +311,7 @@ namespace BiologyVR.V2
                     m.localScale = Vector3.one * MarkerScale * pulse;
                 }
                 Hud.SetCompass(next && Vector3.Angle(game.rig.head.transform.forward, next.position - game.Head) > 45f ? next.position : (Vector3?)null, "слой");
-                foreach (var l in layers) if (game.codex.Has(l.codexId) && labelled.Add(l.codexId)) LayerLabel(l);
+                foreach (var l in layers) if (!scanner.NeedsScan(l.codexId) && labelled.Add(l.codexId)) LayerLabel(l);
                 yield return null;
                 if (game.KnowledgeBusy) yield return WaitKnowledge();
             }
@@ -435,13 +422,17 @@ namespace BiologyVR.V2
             Objective("Понаблюдай за стенкой");
             yield return Say("Посмотри на стенку и дождись удара сердца. Что происходит?", Mood.Neutral);
             int beats = o.Beats; float watched = 0;
-            while (!game.codex.Has("pulse"))
+            while (true)
             {
                 var head = game.rig.head.transform; float s = game.PlayerS;
-                Vector3 wall = game.vessel.PointAt(s + 4f, game.vessel.Radius(s), 0);
                 bool looking = Vector3.Angle(head.forward, (game.vessel.Centre(s + 6f) - head.position)) > 25f; // looking at a wall, not down the lumen
                 if (looking) watched += Time.unscaledDeltaTime;
-                if ((o.Beats > beats && watched > 1.2f) || autoplay || watched > 9f) { Bvr2Time.SlowMo(0.25f, 1.5f); game.Reveal("pulse", head.position + head.forward * 2f); }
+                if ((o.Beats > beats && watched > 1.2f) || autoplay || watched > 9f)
+                {
+                    Bvr2Time.SlowMo(0.25f, 1.5f);
+                    game.Reveal("pulse", head.position + head.forward * 2f);
+                    break;
+                }
                 beats = o.Beats;
                 yield return null;
             }
@@ -493,37 +484,40 @@ namespace BiologyVR.V2
             float centre = Mathf.Min(game.PlayerS + 62f, v.Length - 60f), half = 34f;
             f.unlocked = true; f.minFactor = 0.8f; f.maxFactor = 1.55f; f.SetFactor(1f);
             float[] offs = { -24, -12, 0, 12, 24 }; float[] rr = { 1.2f, 2.0f, 0.5f, 1.8f, 0.8f }; float[] aa = { 40, 200, 0, 120, 300 };
-            for (int i = 0; i < raceGates.Count && i < offs.Length; i++) { var g = raceGates[i]; g.s = centre + offs[i]; Place(g.transform, g.s, rr[i], aa[i]); g.ResetGate(); g.isNext = i == 0; g.gameObject.SetActive(true); }
             // alarm
             game.sound.Play("BVR2_Alarm", 1f); game.sound.Mood("tension");
             o.stressDrive = 18f;
             float t = 0;
-            while (t < 2.5f) { t += Time.unscaledDeltaTime; env.alarm = Mathf.Clamp01(t / 1.5f); f.scenarioFactor = Mathf.Lerp(1f, 0.7f, t / 2.5f); f.Activate(centre, half); yield return null; }
+            f.Activate(centre, half, showRings: false);
+            while (t < 2.5f) { t += Time.unscaledDeltaTime; env.alarm = Mathf.Clamp01(t / 1.5f); f.scenarioFactor = Mathf.Lerp(1f, 0.7f, t / 2.5f); yield return null; }
             Objective("Спазм впереди! Пробейся сквозь кольца");
             yield return Say("Тревога! Впереди сосуд сжался в спазме — крови почти не проходит. Расширяй его полем и пробивайся сквозь кольца!", Mood.Surprised);
             Prompt("Руки врозь — расширять  ·  A / X — рывок", "Колесо вверх или X — расширить  ·  Shift — рывок");
-            int next = 0; float good = 0, total = 0, low = 0, timer = 0; bool failed = false;
-            while (next < raceGates.Count)
+            float good = 0, total = 0, low = 0, timer = 0; bool failed = false;
+            for (int next = 0; next < raceGates.Count; next++)
             {
-                float dt = Time.unscaledDeltaTime; timer += dt;
-                // the spasm breathes: harder every few heartbeats
-                f.scenarioFactor = 0.71f + 0.05f * Mathf.Sin(Time.time * 0.9f);
-                var g = raceGates[next]; g.isNext = true; g.Track(game.Head);
-                if (autoplay) { f.SetFactor(1.42f); g.ForcePass(); }
-                if (g.passed)
+                var g = raceGates[next];
+                g.Open(game, centre + offs[next], rr[next], aa[next]);
+                while (!g.passed)
                 {
-                    game.fx.Shock(g.transform.position, g.transform.forward, Bvr2Style.Good, 0.5f, 3f, 0.6f);
-                    game.sound.Play("BVR2_Gate", 0.8f, 1.05f + next * 0.07f); Bvr2Haptics.Both(0.45f, 0.08f);
-                    next++; continue;
+                    float dt = Time.unscaledDeltaTime; timer += dt;
+                    // the spasm breathes: harder every few heartbeats
+                    f.scenarioFactor = 0.71f + 0.05f * Mathf.Sin(Time.time * 0.9f);
+                    g.Track(game.Head);
+                    if (autoplay) { f.SetFactor(1.42f); g.ForcePass(); }
+                    if (g.passed) break;
+                    g.RecoverIfMissed(game, 14f, rr[next] * 0.5f, aa[next]);
+                    Hud.SetCompass(g.transform.position, "кольцо");
+                    float q = o.LocalFlow; total += dt; if (q >= 0.7f) good += dt;
+                    low = q < 0.5f ? low + dt : 0;
+                    env.alarm = Mathf.Lerp(env.alarm, q < 0.7f ? 1f : 0.35f, dt * 2f);
+                    Hud.SetObjective($"Кольца {next}/{raceGates.Count}  ·  кровоток {Mathf.RoundToInt(q * 100)} %  (держи выше 70 %)");
+                    if (low > 6f || timer > 75f) { failed = true; break; }
+                    yield return null;
                 }
-                if (game.PlayerS > g.s + 5f) { g.s = game.PlayerS + 14f; Place(g.transform, g.s, rr[next] * 0.5f, aa[next]); }
-                Hud.SetCompass(g.transform.position, "кольцо");
-                float q = o.LocalFlow; total += dt; if (q >= 0.7f) good += dt;
-                low = q < 0.5f ? low + dt : 0;
-                env.alarm = Mathf.Lerp(env.alarm, q < 0.7f ? 1f : 0.35f, dt * 2f);
-                Hud.SetObjective($"Кольца {next}/{raceGates.Count}  ·  кровоток {Mathf.RoundToInt(q * 100)} %  (держи выше 70 %)");
-                if (low > 6f || timer > 75f) { failed = true; break; }
-                yield return null;
+                if (failed) { g.gameObject.SetActive(false); break; }
+                game.fx.Burst(g.transform.position, Bvr2Style.Good, 30, 3f, 0.06f, 0.7f);
+                game.sound.Play("BVR2_Gate", 0.8f, 1.05f + next * 0.07f); Bvr2Haptics.Both(0.45f, 0.08f);
             }
             Hud.SetCompass(null, null); NoPrompt();
             if (failed)
@@ -601,10 +595,5 @@ namespace BiologyVR.V2
 
         }
 
-        void Place(Transform t, float s, float r, float angle)
-        {
-            var v = game.vessel; v.Frame(s, out _, out var tan, out var n, out _);
-            t.position = v.PointAt(s, r, angle); t.rotation = Quaternion.LookRotation(tan, n);
-        }
     }
 }

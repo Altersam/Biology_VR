@@ -105,7 +105,7 @@ namespace BiologyVR.V2
             ResetProps(); Hook();
             var o = game.organism; o.ResetState();
             Hud.showTemperature = true;
-            game.scanner.locked = false; game.scanner.allowPlasma = false;
+            game.scanner.locked = false;
             game.abilities.impulseUnlocked = true;
             Imm.replicate = true; Imm.maxAlive = 44;
             SetupCells();
@@ -185,7 +185,8 @@ namespace BiologyVR.V2
             Prompt("Левый курок — сканировать", "ПКМ / F — сканировать");
             yield return Say("Отсканируй раздутую клетку — посмотрим, что с ней.", Mood.Neutral);
             Bvr2WallCell target = null; foreach (var c in cells) if (c && c.infected) { target = c; break; }
-            while (!game.codex.Has("infected"))
+            game.scanner.BeginObjective("infected");
+            while (game.scanner.NeedsScan("infected"))
             {
                 if (target) Hud.SetCompass(Vector3.Angle(game.rig.head.transform.forward, target.transform.position - game.Head) > 30f ? target.transform.position : (Vector3?)null, "клетка");
                 if (autoplay && target) game.scanner.ForceScan("infected", target.transform.position);

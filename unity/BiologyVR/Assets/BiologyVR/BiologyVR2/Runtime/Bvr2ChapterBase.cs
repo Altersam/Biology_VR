@@ -40,7 +40,8 @@ namespace BiologyVR.V2
 
         public void Restart(int beat)
         {
-            if (run != null) StopCoroutine(run);
+            StopAllCoroutines();
+            game.scanner.BeginObjective();
             startBeat = beat; Finished = false;
             run = StartCoroutine(RunWrapper());
         }
@@ -49,6 +50,7 @@ namespace BiologyVR.V2
         public void Stop()
         {
             if (run != null) StopCoroutine(run);
+            game.scanner.BeginObjective();
             run = null; StopAllCoroutines(); ResetProps(); Beat = -1; Step = "";
         }
 
@@ -201,7 +203,7 @@ namespace BiologyVR.V2
             if (game.question.LastChoice < 0) yield break;
             if (choice < 0) onNextChapter();
             else if (choice == 0) { game.codex.ResetChapter(Number); CorrectPredictions = 0; Restart(0); }
-            else if (choice == 1) { Objective("Свободное плавание"); Prof.Say(freeSwimLine, Mood.Smile); }
+            else if (choice == 1) { Objective("Свободное плавание"); game.scanner.BeginFreeSwim(Number); Prof.Say(freeSwimLine, Mood.Smile); }
             else if (game.campaign) game.campaign.ToMainMenu();
         }
 

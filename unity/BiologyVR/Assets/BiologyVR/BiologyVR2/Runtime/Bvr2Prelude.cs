@@ -152,10 +152,11 @@ namespace BiologyVR.V2
         {
             Beat = 2;
             Prof.StandAt(profIntro);
-            game.scanner.locked = false; game.scanner.allowPlasma = false;
+            game.scanner.locked = false;
             Objective("Отсканируй голограмму пациента");
             Prompt("Левый курок — держать на голограмме", "ПКМ / F — держать на голограмме");
-            while (!game.codex.Has("internal"))
+            game.scanner.BeginObjective("internal");
+            while (game.scanner.NeedsScan("internal"))
             {
                 Hud.SetCompass(Vector3.Angle(game.rig.head.transform.forward, patientMap.position - game.Head) > 30f ? patientMap.position : (Vector3?)null, "пациент");
                 if (autoplay) game.scanner.ForceScan("internal", patientMap.position);

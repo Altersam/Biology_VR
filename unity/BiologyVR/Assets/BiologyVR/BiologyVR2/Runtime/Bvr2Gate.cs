@@ -3,8 +3,7 @@ using UnityEngine;
 
 namespace BiologyVR.V2
 {
-    /// <summary>Energy ring in the lumen. Swim through it: shock ring, sparks, chime. Used for the
-    /// movement tutorial and the race through the spasm.</summary>
+    /// <summary>The current swim-through objective in the tutorial, spasm race or sensor route.</summary>
     public sealed class Bvr2Gate : MonoBehaviour
     {
         public Renderer ring, inner;
@@ -12,40 +11,63 @@ namespace BiologyVR.V2
         public float s;
         public bool passed, isNext;
         public event Action<Bvr2Gate> OnPassed;
-        Vector3 lastLocal; bool hasLast; MaterialPropertyBlock mpb; float passedAt = -1;
+        Vector3 lastHead;
+        MaterialPropertyBlock mpb;
 
         void Awake() { mpb = new MaterialPropertyBlock(); }
 
-        public void ForcePass() { if (passed) return; passed = true; passedAt = Time.time; OnPassed?.Invoke(this); }
+        public void Open(Bvr2Game game, float plannedS, float offset, float angle)
+        {
+            passed = false;
+            Place(game, Mathf.Max(plannedS, game.PlayerS + 8f), offset, angle);
+            isNext = true;
+            gameObject.SetActive(true);
+        }
 
-        public void ResetGate() { passed = false; passedAt = -1; hasLast = false; gameObject.SetActive(true); transform.localScale = Vector3.one * radius; }
+        public void RecoverIfMissed(Bvr2Game game, float distanceAhead, float offset, float angle)
+        {
+            if (isNext && game.PlayerS > s + 6f && s < game.vessel.Length - 6f)
+                Place(game, game.PlayerS + distanceAhead, offset, angle);
+        }
+
+        void Place(Bvr2Game game, float distance, float offset, float angle)
+        {
+            var vessel = game.vessel;
+            s = Mathf.Clamp(distance, 0f, vessel.Length - 6f);
+            vessel.Frame(s, out _, out var tangent, out var normal, out _);
+            transform.SetPositionAndRotation(vessel.PointAt(s, offset, angle), Quaternion.LookRotation(tangent, normal));
+            transform.localScale = Vector3.one * radius;
+            lastHead = game.Head;
+        }
+
+        void OnDisable() { isNext = false; }
+
+        public void ForcePass()
+        {
+            if (!isNext || passed || !isActiveAndEnabled) return;
+            passed = true;
+            gameObject.SetActive(false);
+            OnPassed?.Invoke(this);
+        }
 
         public void Track(Vector3 head)
         {
-            if (passed) return;
-            var local = transform.InverseTransformPoint(head);
-            if (hasLast && Mathf.Sign(local.z) != Mathf.Sign(lastLocal.z) && lastLocal.z < 0)
+            if (!isNext || passed || !isActiveAndEnabled) return;
+            var from = transform.InverseTransformPoint(lastHead);
+            var to = transform.InverseTransformPoint(head);
+            lastHead = head;
+            if ((from.z < 0f && to.z >= 0f) || (from.z > 0f && to.z <= 0f))
             {
-                Vector2 a = new Vector2(local.x, local.y), b = new Vector2(lastLocal.x, lastLocal.y);
-                if (((a + b) * 0.5f).magnitude < 1.15f) { passed = true; passedAt = Time.time; OnPassed?.Invoke(this); }
+                var crossing = Vector3.Lerp(from, to, from.z / (from.z - to.z));
+                if (crossing.x * crossing.x + crossing.y * crossing.y <= 1.05f * 1.05f) ForcePass();
             }
-            lastLocal = local; hasLast = true;
         }
 
         void Update()
         {
-            if (mpb == null) return;
-            float now = Time.time;
-            Color c;
-            if (passed)
-            {
-                float t = (now - passedAt) / 0.6f;
-                transform.localScale = Vector3.one * radius * (1f + t * 0.8f);
-                c = Bvr2Style.Good; c.a = Mathf.Clamp01(1f - t);
-                if (t >= 1f) { gameObject.SetActive(false); return; }
-            }
-            else if (isNext) { c = Bvr2Style.Knowledge; c.a = 0.75f + 0.25f * Mathf.Sin(now * 6f); transform.localScale = Vector3.one * radius * (1f + 0.04f * Mathf.Sin(now * 6f)); }
-            else { c = Bvr2Style.Ally; c.a = 0.35f; }
+            float pulse = Mathf.Sin(Time.time * 6f);
+            Color c = Bvr2Style.Knowledge;
+            c.a = 0.75f + 0.25f * pulse;
             mpb.SetColor("_Color", c);
             if (ring) ring.SetPropertyBlock(mpb);
             if (inner) { var ci = c; ci.a *= 0.18f; mpb.SetColor("_Color", ci); inner.SetPropertyBlock(mpb); }

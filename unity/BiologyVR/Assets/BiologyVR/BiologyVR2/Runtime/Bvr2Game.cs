@@ -64,10 +64,11 @@ namespace BiologyVR.V2
             if (!codex) return;
             var e = codex.Get(id);
             if (e == null) return;
-            if (first && codex.Discover(id))
+            bool discovered = first && codex.Discover(id);
+            if (discovered || !scanner.FreeSwim)
             {
                 // the diorama itself announces the new knowledge; a toast would cover it
-                if (!(autoDiorama && diorama)) hud?.Toast("+ ЗНАНИЕ · " + e.title.ToUpperInvariant(), Bvr2Style.Knowledge, 2.6f);
+                if (!(autoDiorama && diorama)) hud?.Toast(discovered ? "+ ЗНАНИЕ · " + e.title.ToUpperInvariant() : e.title, Bvr2Style.Knowledge, 2.6f);
                 sound?.Play("BVR2_Knowledge", 0.8f);
                 if (autoDiorama && diorama) StartCoroutine(Knowledge(e, at));
             }

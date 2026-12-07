@@ -61,7 +61,7 @@ namespace BiologyVR.V2
             ResetProps();
             var o = game.organism; o.ResetState();
             Hud.showTemperature = true;
-            game.scanner.locked = false; game.scanner.allowPlasma = false;
+            game.scanner.locked = false;
             game.abilities.impulseUnlocked = true;
             Imm.replicate = false;
             game.sound.Mood("calm");
@@ -101,12 +101,18 @@ namespace BiologyVR.V2
         IEnumerator Discover()
         {
             Beat = 1;
-            var v = Imm.Spawn(game.PlayerS + 14f, Random.Range(0f, 360f), 0.3f, 0.12f, 60f);
+            Bvr2Virus v = null;
             Objective("Найди чужую частицу и отсканируй");
             Prompt("Левый курок — сканировать", "ПКМ / F — сканировать");
             float t = 0;
-            while (!game.codex.Has("virus"))
+            game.scanner.BeginObjective("virus");
+            while (game.scanner.NeedsScan("virus"))
             {
+                if (!v || !v.isActiveAndEnabled || !v.Alive || (game.Head - v.transform.position).sqrMagnitude > 45f * 45f)
+                {
+                    if (v) v.gameObject.SetActive(false);
+                    v = Imm.Spawn(game.PlayerS + 14f, Random.Range(0f, 360f), 0.3f, 0.12f, 60f);
+                }
                 t += Time.unscaledDeltaTime;
                 if (v && t > 6f) Hud.SetCompass(v.transform.position, "чужак");
                 if (autoplay && v) game.scanner.ForceScan("virus", v.transform.position);
@@ -156,7 +162,8 @@ namespace BiologyVR.V2
             Objective("Шип вируса — скан");
             Prompt("Левый курок — сканировать шип", "ПКМ / F — сканировать шип");
             yield return Say("А теперь отсканируй шип на оболочке — это его «лицо».", Mood.Neutral);
-            while (!game.codex.Has("antigen"))
+            game.scanner.BeginObjective("antigen");
+            while (game.scanner.NeedsScan("antigen"))
             {
                 if (autoplay) game.scanner.ForceScan("antigen", antigenSpike.transform.position);
                 yield return null;

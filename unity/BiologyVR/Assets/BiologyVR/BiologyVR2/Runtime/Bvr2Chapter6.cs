@@ -68,19 +68,12 @@ namespace BiologyVR.V2
             game.scanner.locked = false;
             game.field.unlocked = true;
             game.sound.Mood("calm");
-            for (int i = 0; i < sensors.Count && i < SensorS.Length; i++) { var g = sensors[i]; g.s = SensorS[i]; Place(g.transform, SensorS[i], SensorR[i], SensorA[i]); g.ResetGate(); g.isNext = false; g.gameObject.SetActive(true); }
             if (startBeat <= 0) yield return Intro();
             else { Arrive(startBeat >= 3 ? SensorS[3] - 10f : startS); Prof.Appear(true); }
             if (startBeat <= 1) yield return SensorsA();
             if (startBeat <= 2) yield return SensorsB();
             if (startBeat <= 3) yield return Exit();
             yield return Report();
-        }
-
-        void Place(Transform t, float s, float r, float angle)
-        {
-            var v = game.vessel; v.Frame(s, out _, out var tan, out var n, out _);
-            t.position = v.PointAt(s, r, angle); t.rotation = Quaternion.LookRotation(tan, n);
         }
 
         IEnumerator Intro()
@@ -124,7 +117,8 @@ namespace BiologyVR.V2
         /// <summary>Swim through the ring: it reads the value, compares it with the norm and with the start.</summary>
         IEnumerator ReadSensor(int i)
         {
-            var g = sensors[i]; g.isNext = true; g.gameObject.SetActive(true);
+            var g = sensors[i];
+            g.Open(game, SensorS[i], SensorR[i], SensorA[i]);
             Objective($"Датчик {i + 1}/6 · {Names[i].ToLowerInvariant()}: проплыви сквозь кольцо");
             if (i == 0) Prompt("Левый стик — плыть", "W A S D — плыть");
             while (!g.passed)
@@ -132,12 +126,12 @@ namespace BiologyVR.V2
                 g.Track(game.Head);
                 Hud.SetCompass(g.transform.position, "датчик");
                 if (autoplay) g.ForcePass();
-                if (!g.passed && game.PlayerS > g.s + 6f) { g.s = game.PlayerS + 14f; Place(g.transform, g.s, SensorR[i] * 0.5f, SensorA[i]); }
+                g.RecoverIfMissed(game, 14f, SensorR[i] * 0.5f, SensorA[i]);
                 yield return null;
             }
             Hud.SetCompass(null, null); NoPrompt();
             Read++;
-            game.fx.Shock(g.transform.position, g.transform.forward, Bvr2Style.Good, 0.5f, 3f, 0.6f);
+            game.fx.Burst(g.transform.position, Bvr2Style.Good, 24, 2.5f, 0.06f, 0.6f);
             game.sound.Play("BVR2_Gate", 0.8f, 1f + Read * 0.06f);
             Bvr2Haptics.Both(0.35f, 0.08f);
             ShowReadout(i);
@@ -219,17 +213,16 @@ namespace BiologyVR.V2
         {
             Beat = 3;
             if (Read < 6) Read = 6;
-            var g = exitGate; float s = SensorS[5] + 14f;
-            g.s = s; Place(g.transform, s, 0f, 0f); g.ResetGate(); g.isNext = true; g.gameObject.SetActive(true);
-            g.transform.localScale = Vector3.one * g.radius;
+            var g = exitGate;
             Objective("Плыви к выходу");
             yield return Say("Вон выход. Плыви в кольцо — возвращаемся в лабораторию.", Mood.Smile);
+            g.Open(game, SensorS[5] + 14f, 0f, 0f);
             while (!g.passed)
             {
                 g.Track(game.Head);
                 Hud.SetCompass(g.transform.position, "выход");
                 if (autoplay) g.ForcePass();
-                if (!g.passed && game.PlayerS > g.s + 6f) { g.s = game.PlayerS + 12f; Place(g.transform, g.s, 0f, 0f); }
+                g.RecoverIfMissed(game, 12f, 0f, 0f);
                 yield return null;
             }
             Hud.SetCompass(null, null);

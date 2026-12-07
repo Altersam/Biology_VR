@@ -81,7 +81,7 @@ namespace BiologyVR.V2
         {
             ResetProps(); Hook();
             var o = game.organism; o.ResetState();
-            game.scanner.locked = false; game.scanner.allowPlasma = false;
+            game.scanner.locked = false;
             game.abilities.impulseUnlocked = true;
             game.field.unlocked = true;
             Imm.replicate = false;
@@ -170,7 +170,8 @@ namespace BiologyVR.V2
             Objective("Отсканируй разрыв");
             Prompt("Левый курок — сканировать разрыв", "ПКМ / F — сканировать разрыв");
             wound.leakScale = 0.35f;
-            while (!game.codex.Has("wound"))
+            game.scanner.BeginObjective("wound");
+            while (game.scanner.NeedsScan("wound"))
             {
                 if (autoplay) game.scanner.ForceScan("wound", wound.Centre);
                 Hud.SetCompass(wound.Centre, "разрыв");

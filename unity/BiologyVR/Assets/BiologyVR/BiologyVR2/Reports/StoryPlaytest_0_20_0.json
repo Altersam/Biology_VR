@@ -1,0 +1,218 @@
+{
+  "version": "0.20.0",
+  "unity": "6000.1.9f1",
+  "tested_utc": "2026-12-07T09:36:51.095743+00:00",
+  "headset_verified": false,
+  "play_mode": {
+    "campaign": [
+      {
+        "chapter": 0,
+        "title": "Лаборатория",
+        "passed": true,
+        "beats": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "knowledge": 1,
+        "stars": 0,
+        "seconds": 3.9,
+        "status": "ch0 beat 3 ·  · s=14 · flow=1,00 · stars 0 · tools True · room False"
+      },
+      {
+        "chapter": 1,
+        "title": "Поток",
+        "passed": true,
+        "beats": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "knowledge": 9,
+        "stars": 2,
+        "seconds": 30.6,
+        "status": "ch1 beat 5 · Глава 1 пройдена · s=52 · flow=1,03 · stars 2"
+      },
+      {
+        "chapter": 2,
+        "title": "Бляшка",
+        "passed": true,
+        "beats": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "knowledge": 6,
+        "stars": 3,
+        "seconds": 32.8,
+        "status": "ch2 beat 5 · Глава 2 пройдена · s=1048 · flow=0,84 · stars 3 · lipids 6/6 · cap 100% · embolus Dissolved"
+      },
+      {
+        "chapter": 3,
+        "title": "Первый контакт",
+        "passed": true,
+        "beats": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "knowledge": 5,
+        "stars": 3,
+        "seconds": 121.8,
+        "status": "ch3 beat 7 · Глава 3 пройдена · s=1455 · flow=1,00 · stars 3 · wave 3 · alive 0 · killed 3 · eaten 0 · combo 16 · rhythm off · bpm 100 · score 50895 · cuts 108/122 · precise 108 · miss 14 · bad 0 · cells 0 · combo 6 best 16 · ×4 · pending 0 · load 0,00 · t 36,6"
+      },
+      {
+        "chapter": 4,
+        "title": "Прорыв",
+        "passed": true,
+        "beats": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "knowledge": 6,
+        "stars": 2,
+        "seconds": 35.0,
+        "status": "ch4 beat 8 · Глава 4 пройдена · s=1795 · flow=0,98 · stars 2 · sealed 9/9 · leak 0,00 · fibrin 1,26 · vol 4,96 · sys 117 · hr 74 · torn 1 · strays 2 · rollbacks 0"
+      },
+      {
+        "chapter": 5,
+        "title": "Очаг",
+        "passed": true,
+        "beats": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8
+        ],
+        "knowledge": 6,
+        "stars": 2,
+        "seconds": 41.6,
+        "status": "ch5 beat 8 · Глава 5 пройдена · s=2210 · flow=1,04 · stars 2 · key 1,00 · alive 1 · spots 0 · infectedCells 0 · load 0,00 · t 37,1 · peak 38,2 · healthyHit 1 · keyMistakes 1 · syncKills 4 · greenShots 2 · violetCuts 2 · blaster off · shots 35 · hits 2 · ricochets 28 · specific False"
+      },
+      {
+        "chapter": 6,
+        "title": "Гомеостаз",
+        "passed": true,
+        "beats": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "knowledge": 4,
+        "stars": 3,
+        "seconds": 13.0,
+        "status": "ch6 beat 4 · Путешествие завершено · s=2268 · flow=1,01 · stars 3 · read 6/6 · hr 73 · sys 121 · t 36,7 · drop 0,7"
+      }
+    ],
+    "interaction_checks": [
+      "title opens the main menu",
+      "menu contains Настройки",
+      "settings open on click",
+      "menu contains ←  Назад",
+      "menu contains Главы",
+      "chapter selection opens",
+      "menu contains «Поток»",
+      "chapter one starts from its menu card",
+      "first gate appears after the introduction",
+      "gate 1 activated",
+      "one route ring, no outer copy at gate 1",
+      "future gate ignores an early pass 2",
+      "head crosses ring 1",
+      "gate 2 activated",
+      "one route ring, no outer copy at gate 2",
+      "future gate ignores an early pass 3",
+      "head crosses ring 2",
+      "gate 3 activated",
+      "one route ring, no outer copy at gate 3",
+      "future gate ignores an early pass 4",
+      "head crosses ring 3",
+      "gate 4 activated",
+      "one route ring, no outer copy at gate 4",
+      "future gate ignores an early pass 5",
+      "head crosses ring 4",
+      "gate 5 activated",
+      "one route ring, no outer copy at gate 5",
+      "future gate ignores an early pass 6",
+      "head crosses ring 5",
+      "gate 6 activated",
+      "one route ring, no outer copy at gate 6",
+      "head crosses ring 6",
+      "red cell is the first scan assignment",
+      "only red cells are eligible",
+      "holding the beam on a white cell cannot advance the red-cell task",
+      "red cell completes through the real scanner ray",
+      "red cell opens its teaching card",
+      "the same beam that reproduced the early plaque in 0.19 is blocked at the end of chapter one",
+      "chapter one reaches its end menu",
+      "free swim opens via the chapter-end choice",
+      "chapter one free swim also blocks chapter two's plaque",
+      "chapter two requests an actual plaque scan despite its prior codex entry",
+      "old knowledge alone cannot finish the plaque task",
+      "aimed scan completes chapter two plaque",
+      "plaque teaching card replays",
+      "thrombus grows on the neighbouring rupture",
+      "thrombus becomes eligible on the scan cue",
+      "early hold cannot score during explanation",
+      "normal firing beacon is in the extended scan range (28,8 m)",
+      "uninterrupted hold acquires the clot from the original beacon",
+      "thrombus card opened on the first hold (0,89 s)",
+      "fragment is shown before the chase",
+      "fragment cannot be captured during its introduction",
+      "chase starts after the professor's instruction",
+      "second playthrough reaches the firing beacon",
+      "lipid targets unlock after the firing instructions",
+      "incorrect shots can rupture the player's own plaque",
+      "own-rupture branch also requests a new clot scan",
+      "uninterrupted hold also scans the near clot",
+      "own-rupture clot opens its full teaching card",
+      "spasm route starts",
+      "spasm shows one route ring and no field boundary rings",
+      "first homeostasis sensor activates",
+      "future sensors and the exit wait for their own step",
+      "chapter three asks for a virus",
+      "a player who has drifted away gets a reachable virus again"
+    ],
+    "errors": []
+  },
+  "android_emulator": [
+    {
+      "file": "BiologyVR2_MetaQuest_v0.20.0.apk",
+      "installed": true,
+      "activity_launched": true,
+      "xr_runtime_available": false,
+      "fatal_exception": false
+    },
+    {
+      "file": "BiologyVR2_Pico4_v0.20.0.apk",
+      "installed": true,
+      "activity_launched": true,
+      "xr_runtime_available": false,
+      "fatal_exception": false
+    }
+  ]
+}

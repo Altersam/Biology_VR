@@ -19,7 +19,7 @@ namespace BiologyVR.V2
         public float range = 14f, aimCone = 16f, magnetCone = 34f, catchSeconds = 2.2f, lysisSeconds = 4f, speedFactor = 0.95f, grabReach = 1.1f;
         public float r01 = 0.35f;
 
-        public enum State { Idle, Drifting, Caught, Dissolved, Lodged }
+        public enum State { Idle, Drifting, Caught, Dissolved, Lodged, Presented }
         public State Current { get; private set; } = State.Idle;
         public float S { get; private set; }
         public float CatchProgress { get; private set; }   // 0..1
@@ -33,14 +33,19 @@ namespace BiologyVR.V2
 
         float angle, offTime, yank, missCooldown; Vector3 yankOffset; Bvr2Fx.Beam beam; int lastBeat; Transform marker, grabHand; Renderer markerR; MaterialPropertyBlock mpb; int locHint;
 
-        public void Launch(float s, float angleDeg)
+        public void Present(float s, float angleDeg)
         {
-            S = s; angle = angleDeg; Current = State.Drifting; transform.localScale = Vector3.one; CatchProgress = 0; Lysis = 0; offTime = 0; yankOffset = Vector3.zero; Grabbed = false; grabHand = null;
+            S = s; angle = angleDeg; Current = State.Presented; forceAim = false; Beamed = false; transform.localScale = Vector3.one; CatchProgress = 0; Lysis = 0; offTime = 0; yankOffset = Vector3.zero; Grabbed = false; grabHand = null;
             if (!marker) { marker = transform.Find("Marker"); if (marker) markerR = marker.GetComponent<Renderer>(); mpb = new MaterialPropertyBlock(); }
             gameObject.SetActive(true);
             if (clot) { clot.growth = 1f; clot.dissolve = 0f; }
             transform.position = vessel.PointAt(S, vessel.Radius(S) * r01, angle);
             lastBeat = organism ? organism.Beats : 0;
+        }
+
+        public void BeginChase()
+        {
+            if (Current == State.Presented) Current = State.Drifting;
         }
 
         public void Hide() { Current = State.Idle; gameObject.SetActive(false); ReleaseBeam(); }
@@ -50,7 +55,7 @@ namespace BiologyVR.V2
 
         void Update()
         {
-            if (Current == State.Idle || Current == State.Dissolved) return;
+            if (Current == State.Idle || Current == State.Presented || Current == State.Dissolved) return;
             float dt = Time.deltaTime;
             if (Current == State.Lodged) { transform.Rotate(Vector3.up, 10f * dt, Space.Self); return; }
 

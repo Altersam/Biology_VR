@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,7 +24,6 @@ namespace BiologyVR.V2
         public float assistDeg = 9f;
         public string DebugHit { get; private set; } = "";
         public string DebugState { get; private set; } = "";
-        public bool allowPlasma;
         public bool locked; // disabled by the chapter while not yet introduced
         /// <summary>Set by <see cref="Bvr2Antibodies"/> while the trigger is spraying antibodies.</summary>
         public bool suspended;
@@ -37,7 +37,40 @@ namespace BiologyVR.V2
         /// <summary>id, world point, first time.</summary>
         public event Action<string, Vector3, bool> OnScan;
 
-        int cellIndex = -1; Bvr2Scannable thing; float plasmaHold; MaterialPropertyBlock mpb;
+        readonly HashSet<string> allowed = new HashSet<string>();
+        const float PlasmaDistance = 3.5f;
+        public bool FreeSwim { get; private set; }
+        float cooldownUntil;
+        int cellIndex = -1; Bvr2Scannable thing; MaterialPropertyBlock mpb;
+
+        float objectiveRange;
+
+        public void BeginObjective(params string[] ids) => BeginObjective(range, ids);
+
+        public void BeginObjective(float reach, params string[] ids)
+        {
+            SetNone();
+            allowed.Clear();
+            allowed.UnionWith(ids);
+            objectiveRange = reach;
+            FreeSwim = false;
+            cooldownUntil = 0f;
+        }
+
+        public bool NeedsScan(string id) => allowed.Contains(id);
+
+        public void BeginFreeSwim(int chapter)
+        {
+            BeginObjective();
+            FreeSwim = true;
+            foreach (var e in codex.entries)
+                if (e.chapter <= chapter) allowed.Add(e.id);
+        }
+
+        bool Eligible(Bvr2Scannable s) => s && s.isActiveAndEnabled && s.scannable && NeedsScan(s.codexId);
+
+        bool CanScan => !locked && !suspended && allowed.Count > 0 && !Bvr2Pause.Active
+            && !(Bvr2Game.Instance && Bvr2Game.Instance.KnowledgeBusy);
 
         void Awake() { mpb = new MaterialPropertyBlock(); }
 
@@ -47,44 +80,50 @@ namespace BiologyVR.V2
         {
             var hand = rig ? rig.leftHand : null; if (!hand) return;
             Vector3 origin = tip ? tip.position : hand.position; Vector3 dir = hand.forward;
-            bool held = input && input.Scan && !locked && !suspended;
+            bool held = input && input.Scan && CanScan && Time.unscaledTime >= cooldownUntil;
             DebugState = $"held={held} scan={(input && input.Scan)} locked={locked} susp={suspended} cap={(input && input.Captured)} kind={TargetKind}";
             ModelFx(held);
             if (!held) { Clear(); return; }
             var ray = new Ray(origin, dir);
             // keep a moving cell locked while it stays inside a wider cone
-            if (TargetKind == Kind.Cell && cellIndex >= 0 && !blood.IsHidden(cellIndex))
+            if (TargetKind == Kind.Cell)
             {
-                Vector3 to = blood.PositionOf(cellIndex) - origin;
-                if (Vector3.Angle(dir, to) > 12f || to.magnitude > range * 1.2f) SetNone();
+                if (!blood || cellIndex < 0 || blood.IsHidden(cellIndex) || CellId(blood.KindOf(cellIndex)) != TargetId) SetNone();
+                else
+                {
+                    Vector3 to = blood.PositionOf(cellIndex) - origin;
+                    if (Vector3.Angle(dir, to) > 12f || to.magnitude > objectiveRange * 1.2f) SetNone();
+                }
             }
-            else if (TargetKind == Kind.Thing && thing)
+            else if (TargetKind == Kind.Thing)
             {
-                bool rayHit = Physics.Raycast(ray, out var hit, range * 1.3f);
+                bool rayHit = Physics.Raycast(ray, out var hit, objectiveRange * 1.3f);
                 var other = rayHit ? hit.collider.GetComponentInParent<Bvr2Scannable>() : null;
                 DebugHit = rayHit ? hit.collider.name + "@" + hit.distance.ToString("F1") : "-";
-                if (other == thing) thingHit = hit.point;
-                else if (other == null && thing.isActiveAndEnabled && thing.scannable && AngleTo(thing, origin, dir, out var ap) < assistDeg * 1.5f) thingHit = ap; // held by the assist
+                if (!Eligible(thing)) SetNone();
+                else if (other == thing) thingHit = hit.point;
+                else if (!Eligible(other) && AngleTo(thing, origin, dir, out var ap) < assistDeg * 1.5f && (ap - origin).sqrMagnitude <= objectiveRange * objectiveRange * 1.69f) thingHit = ap;
                 else SetNone();
             }
             // a scannable thing on the beam (or an unstudied one close to it) beats a blood cell passing in front
             if (TargetKind == Kind.Cell)
             {
                 Bvr2Scannable ts = null; Vector3 tp = default;
-                if (Physics.Raycast(ray, out var th, range) && th.collider.GetComponentInParent<Bvr2Scannable>() is Bvr2Scannable hs && hs.scannable) { ts = hs; tp = th.point; }
+                if (Physics.Raycast(ray, out var th, objectiveRange) && th.collider.GetComponentInParent<Bvr2Scannable>() is Bvr2Scannable hs && Eligible(hs)) { ts = hs; tp = th.point; }
                 else ts = Assist(origin, dir, out tp);
                 if (ts) { thing = ts; cellIndex = -1; TargetKind = Kind.Thing; TargetId = ts.codexId; Progress = 0; thingHit = tp; }
             }
             if (TargetKind == Kind.None || TargetKind == Kind.Plasma)
             {
                 Bvr2Scannable assisted = null; Vector3 assistPoint = default;
-                if (Physics.Raycast(ray, out var hit, range) && hit.collider.GetComponentInParent<Bvr2Scannable>() is Bvr2Scannable s && s.scannable)
+                if (Physics.Raycast(ray, out var hit, objectiveRange) && hit.collider.GetComponentInParent<Bvr2Scannable>() is Bvr2Scannable s && Eligible(s))
                 { if (thing != s) { thing = s; cellIndex = -1; TargetKind = Kind.Thing; TargetId = s.codexId; Progress = 0; } thingHit = hit.point; }
                 else if ((assisted = Assist(origin, dir, out assistPoint)) != null)
                 { thing = assisted; cellIndex = -1; TargetKind = Kind.Thing; TargetId = assisted.codexId; Progress = 0; thingHit = assistPoint; }
-                else if (blood && blood.Pick(ray, range, cellCone, out int idx, out var kind, out _))
+                else if (PickCell(ray, out int idx, out var kind))
                 { cellIndex = idx; thing = null; TargetKind = Kind.Cell; TargetId = CellId(kind); Progress = 0; }
-                else if (allowPlasma)
+                else if (NeedsScan("plasma") && (!hit.collider || hit.distance > PlasmaDistance)
+                    && (!blood || !blood.Pick(ray, PlasmaDistance, cellCone, out _, out _, out _)))
                 {
                     if (TargetKind != Kind.Plasma) { TargetKind = Kind.Plasma; TargetId = "plasma"; Progress = 0; }
                 }
@@ -93,7 +132,7 @@ namespace BiologyVR.V2
             float seconds = TargetKind == Kind.Cell ? 0.85f : TargetKind == Kind.Thing ? (thing ? thing.scanSeconds : 1.1f) : 1.6f;
             if (TargetKind != Kind.None)
             {
-                TargetPoint = TargetKind == Kind.Cell ? blood.PositionOf(cellIndex) : TargetKind == Kind.Thing ? thingHit : origin + dir * 3.5f; // the point hit on the thing (big things: wall layers)
+                TargetPoint = TargetKind == Kind.Cell ? blood.PositionOf(cellIndex) : TargetKind == Kind.Thing ? thingHit : origin + dir * PlasmaDistance;
                 if (TargetKind == Kind.Cell) blood.Highlight(cellIndex, 1f);
                 Progress += Time.unscaledDeltaTime / seconds;
                 // 09.11 lock-on: a ring closes in on the target and motes run along the beam
@@ -109,6 +148,19 @@ namespace BiologyVR.V2
             }
             if (audioDirector) audioDirector.ScanLevel = TargetKind == Kind.None ? 0.01f : Mathf.Max(0.01f, Progress);
             Visuals(origin, dir);
+        }
+
+        bool PickCell(Ray ray, out int index, out CellKind kind)
+        {
+            index = -1; kind = CellKind.RedCell;
+            if (!blood || !blood.isActiveAndEnabled) return false;
+            if (FreeSwim) return blood.Pick(ray, objectiveRange, cellCone, out index, out kind, out _) && NeedsScan(CellId(kind));
+            int filter;
+            if (NeedsScan("rbc")) filter = (int)CellKind.RedCell;
+            else if (NeedsScan("wbc")) filter = (int)CellKind.WhiteCell;
+            else if (NeedsScan("platelet")) filter = (int)CellKind.Platelet;
+            else return false;
+            return blood.Pick(ray, objectiveRange, cellCone, out index, out kind, out _, filter);
         }
 
         void ModelFx(bool held)
@@ -134,6 +186,7 @@ namespace BiologyVR.V2
         {
             flash = 1f;
             string id = TargetId; Vector3 p = TargetPoint;
+            if (!FreeSwim) allowed.Remove(id);
             bool first = codex && !codex.Has(id);
             if (TargetKind == Kind.Thing && thing) thing.Fire();
             Bvr2Haptics.Pulse(true, 0.6f, 0.12f);
@@ -141,10 +194,8 @@ namespace BiologyVR.V2
             audioDirector?.Play("SFX_Scan_Complete", 0.9f);
             OnScan?.Invoke(id, p, first);
             SetNone(); Progress = 0;
-            locked = true; Invoke(nameof(Unlock), 0.6f); // short cooldown so one press is one scan
+            cooldownUntil = Time.unscaledTime + 0.6f;
         }
-
-        void Unlock() { locked = false; }
 
         /// <summary>The closest not-yet-studied scannable within <see cref="assistDeg"/> of the beam.</summary>
         Bvr2Scannable Assist(Vector3 origin, Vector3 dir, out Vector3 point)
@@ -154,9 +205,9 @@ namespace BiologyVR.V2
             for (int i = 0; i < list.Count; i++)
             {
                 var s = list[i];
-                if (!s || !s.scannable || string.IsNullOrEmpty(s.codexId) || (codex && codex.Has(s.codexId))) continue;
+                if (!Eligible(s) || (FreeSwim && codex && codex.Has(s.codexId))) continue;
                 float ang = AngleTo(s, origin, dir, out var p);
-                if (ang < bestAng && (p - origin).sqrMagnitude <= range * range) { bestAng = ang; best = s; point = p; }
+                if (ang < bestAng && (p - origin).sqrMagnitude <= objectiveRange * objectiveRange) { bestAng = ang; best = s; point = p; }
             }
             return best;
         }
@@ -217,6 +268,8 @@ namespace BiologyVR.V2
         /// <summary>Test / autopilot hook: complete a scan of an id at a point.</summary>
         public void ForceScan(string id, Vector3 point)
         {
+            if (!CanScan || !NeedsScan(id)) return;
+            if (!FreeSwim) allowed.Remove(id);
             TargetId = id; TargetPoint = point; TargetKind = Kind.Thing;
             bool first = codex && !codex.Has(id);
             OnScan?.Invoke(id, point, first); SetNone();

@@ -8,6 +8,9 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+EXPECTED_VERSION = "0.20.0"
+EXPECTED_CODE = 21
+
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = Path(r"C:\Program Files\Unity\Hub\Editor\6000.1.9f1\Editor\Data\PlaybackEngines\AndroidPlayer")
 REPORTS = ROOT / "Assets/BiologyVR/BiologyVR2/Reports"
@@ -64,7 +67,7 @@ def one(entry):
             "opens_as_zip": bad is None and apk.stat().st_size > 1_000_000,
             "application_id": "package: name='com.biologyvr.biologyvr2'" in badging,
             "app_name": "application-label:'Biology VR'" in badging,
-            "version": "versionName='0.19.0'" in badging and "versionCode='20'" in badging,
+            "version": f"versionName='{EXPECTED_VERSION}'" in badging and f"versionCode='{EXPECTED_CODE}'" in badging,
             "min_sdk_29": "sdkVersion:'29'" in badging,
             "target_sdk_34": "targetSdkVersion:'34'" in badging,
             "arm64_only": "native-code: 'arm64-v8a'" in badging and native and all("/arm64-v8a/" in name for name in native),
@@ -91,15 +94,15 @@ def one(entry):
 
 
 def main():
-    if BUILD.get("result") != "Succeeded" or BUILD.get("version") != "0.19.0":
-        raise SystemExit(f"AndroidBuild.json is not a successful 0.19.0 report: {BUILD.get('result')} {BUILD.get('version')}")
+    if (BUILD.get("result"), BUILD.get("version"), BUILD.get("versionCode")) != ("Succeeded", EXPECTED_VERSION, EXPECTED_CODE):
+        raise SystemExit(f"AndroidBuild.json is not a successful {EXPECTED_VERSION} ({EXPECTED_CODE}) report: {BUILD.get('result')} {BUILD.get('version')}")
     if sorted(entry["headset"] for entry in BUILD["results"]) != ["Pico", "Quest"]:
         raise SystemExit("Expected one PICO build and one Quest build")
     apks = [one(entry) for entry in BUILD["results"]]
     report = {
         "utc": datetime.now(timezone.utc).isoformat(),
-        "version": "0.19.0",
-        "version_code": 20,
+        "version": EXPECTED_VERSION,
+        "version_code": EXPECTED_CODE,
         "application_id": "com.biologyvr.biologyvr2",
         "passed": all(item["passed"] for item in apks),
         "apks": apks,

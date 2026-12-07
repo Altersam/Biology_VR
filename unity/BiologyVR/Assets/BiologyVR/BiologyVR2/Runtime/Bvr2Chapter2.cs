@@ -102,9 +102,9 @@ namespace BiologyVR.V2
         {
             ResetProps();
             var o = game.organism; o.ResetState();
-            game.scanner.locked = false; game.scanner.allowPlasma = false; game.bioTool.locked = false;
+            game.scanner.locked = false; game.bioTool.locked = false;
             game.field.unlocked = true;
-            if (game.abilities) game.abilities.impulseUnlocked = startBeat >= 2;
+            if (game.abilities) game.abilities.impulseUnlocked = startBeat > 2;
             game.sound.Mood("calm");
             if (startBeat <= 0) yield return Intro();
             else
@@ -154,7 +154,8 @@ namespace BiologyVR.V2
             yield return Say("Вот оно: стенка вздулась внутрь сосуда. Отсканируй!", Mood.Surprised);
             Objective("Отсканируй вздутие на стенке");
             Prompt("Левый курок — сканировать", "ПКМ / F — сканировать");
-            while (!game.codex.Has("plaque"))
+            game.scanner.BeginObjective("plaque");
+            while (game.scanner.NeedsScan("plaque"))
             {
                 if (autoplay) game.scanner.ForceScan("plaque", Crest(0));
                 Hud.SetCompass(Crest(0), "бляшка");
@@ -166,7 +167,8 @@ namespace BiologyVR.V2
             yield return WaitKnowledge();
             yield return Say("Видишь на бляшке белую клетку в жёлтых каплях? Отсканируй её.", Mood.Neutral);
             Objective("Отсканируй белую клетку с каплями жира");
-            while (!game.codex.Has("foam"))
+            game.scanner.BeginObjective("foam");
+            while (game.scanner.NeedsScan("foam"))
             {
                 if (autoplay && foamCell) game.scanner.ForceScan("foam", foamCell.transform.position);
                 if (foamCell) Hud.SetCompass(foamCell.transform.position, "клетка");
@@ -214,16 +216,16 @@ namespace BiologyVR.V2
             Objective("Растопи жир в бляшке");
             for (float w = 0; w < 0.9f && !autoplay; w += Time.unscaledDeltaTime) yield return null;
             anchorPad.gameObject.SetActive(false);
-            // the lipid windows appear
-            foreach (var l in lipids) if (l) { l.ResetTarget(); l.organism = o; l.transform.position = V.SurfacePoint(l.s, l.angleDeg, 0.05f); }
             game.fx.Shock(Crest(0), game.Head - Crest(0), new Color(1f, 0.8f, 0.3f), 0.5f, 4f, 0.8f);
             // new ability
-            game.abilities.impulseUnlocked = true; game.abilities.SetMode(Bvr2Abilities.Mode.Impulse, false);
             Hud.Toast("+ СПОСОБНОСТЬ · ИМПУЛЬС", new Color(1f, 0.8f, 0.3f), 2.8f);
             game.sound.Play("SFX_Reveal", 0.9f);
             StartCoroutine(Reveal(0, 0.8f, 1.5f));
             yield return Say("Новый режим BioTool — Импульс. Он растапливает жир.", Mood.Smile);
             yield return Say("Но покрышка тонкая. Стреляй, когда кольцо зелёное. Жёлтое — сейчас придёт пульсовая волна и закроет окно.", Mood.Serious);
+            // the lipid windows appear
+            foreach (var l in lipids) if (l) { l.ResetTarget(); l.organism = o; l.transform.position = V.SurfacePoint(l.s, l.angleDeg, 0.05f); }
+            game.abilities.impulseUnlocked = true; game.abilities.SetMode(Bvr2Abilities.Mode.Impulse, false);
             Prompt("Правый курок — Импульс · B — сменить режим", "ЛКМ — Импульс · Q — сменить режим");
             bool warnedClosed = false, warnedCrack = false; float autoTimer = 0;
             while (Melted < lipids.Count && CapIntegrity > 0.01f)
@@ -311,6 +313,7 @@ namespace BiologyVR.V2
             // the cap tears
             var pl = V.plaques[ruptured];
             Vector3 crest = Crest(ruptured), inward = (V.Centre(pl.s) - crest).normalized;
+            Objective("Посмотри на разрыв бляшки");
             Hud.SetCompass(crest, "разрыв");
             Bvr2Time.SlowMo(0.45f, 5f);
             for (float k = 0; k < 1f; k += Time.unscaledDeltaTime / 0.5f) { var p = V.plaques[ruptured]; p.rupture = Mathf.Lerp(p.rupture, 1f, k); V.plaques[ruptured] = p; yield return null; }
@@ -320,32 +323,62 @@ namespace BiologyVR.V2
             Bvr2Haptics.Both(0.8f, 0.25f);
             if (PlayerRuptured) yield return Say("Покрышка лопнула!", Mood.Surprised);
             else yield return Say("Её покрышка была совсем тонкой — и не выдержала.", Mood.Serious);
-            // thrombus grows on the tear: platelets rush in
-            thrombus.transform.position = crest - inward * 0.2f; thrombus.transform.rotation = Quaternion.LookRotation(inward);
-            thrombus.growth = 0; thrombus.dissolve = 0; thrombus.gameObject.SetActive(true);
+            Vector3 scanPoint = ShowThrombus(crest, inward, 0.45f);
+            var growth = StartCoroutine(GrowThrombus());
             for (int i = 0; i < 18; i++) game.blood.Inject(CellKind.Platelet, Random.Range(-6f, 2f) + (pl.s - game.PlayerS), Random.Range(0.4f, 0.9f), pl.angleDeg + Random.Range(-40f, 40f));
+            Hud.SetCompass(scanPoint, "тромб");
+            yield return Say("Смотри: на разрыв слетаются тромбоциты, растёт сгусток. Отсканируй его!", Mood.Surprised);
             Objective("Отсканируй сгусток на разрыве");
-            Prompt("Левый курок — сканировать", "ПКМ / F — сканировать");
-            Prof.Say("Смотри: на разрыв слетаются тромбоциты, растёт сгусток. Отсканируй его!", Mood.Surprised);
-            float grow = 0.25f; // visible at once: there must be something to aim the scanner at
-            while (!game.codex.Has("thrombus"))
+            // The neighbouring tear is about 29 m from the firing beacon.
+            const float scanReach = 34f;
+            game.scanner.BeginObjective(scanReach, "thrombus");
+            bool? approachHint = null;
+            while (game.scanner.NeedsScan("thrombus"))
             {
-                grow = Mathf.Min(1f, grow + Time.unscaledDeltaTime / 4f); thrombus.growth = grow;
-                if (autoplay && grow > 0.3f) game.scanner.ForceScan("thrombus", thrombus.transform.position);
-                Hud.SetCompass(thrombus.transform.position, "разрыв");
+                Vector3 tip = game.scanner.tip ? game.scanner.tip.position : game.rig.leftHand.position;
+                bool tooFar = (thrombusScan.Col.ClosestPoint(tip) - tip).sqrMagnitude > scanReach * scanReach;
+                if (approachHint != tooFar)
+                {
+                    if (tooFar) Hud.SetPrompt("Подплыви ближе к тромбу");
+                    else Prompt("Наведи сканер на тромб и удерживай левый курок", "Наведи прицел на тромб и удерживай ПКМ или F");
+                    approachHint = tooFar;
+                }
+                if (autoplay) game.scanner.ForceScan("thrombus", scanPoint);
                 yield return null;
             }
             Hud.SetCompass(null, null); NoPrompt();
-            while (grow < 1f) { grow = Mathf.Min(1f, grow + Time.unscaledDeltaTime / 3f); thrombus.growth = grow; yield return null; }
+            yield return growth;
             yield return WaitKnowledge();
             // a piece tears off
             yield return Say("Тромб растёт прямо в потоке… Осторожно!", Mood.Serious);
             thrombus.growth = 0.65f;
             embolus.stopAtS = narrowS;
-            embolus.Launch(pl.s + 1.5f, pl.angleDeg);
+            embolus.Present(pl.s + 1.5f, pl.angleDeg);
             game.fx.Burst(embolus.transform.position, new Color(0.9f, 0.2f, 0.2f), 40, 3f, 0.06f, 0.7f);
             game.Reveal("embolus", embolus.transform.position);
             yield return WaitKnowledge();
+        }
+
+        Vector3 ShowThrombus(Vector3 crest, Vector3 inward, float initialGrowth)
+        {
+            thrombus.transform.SetPositionAndRotation(crest, Quaternion.LookRotation(inward));
+            thrombus.growth = initialGrowth;
+            thrombus.dissolve = 0f;
+            var hitbox = thrombus.GetComponent<SphereCollider>();
+            // The visible cells cover a dome on the lumen side of the cap.
+            hitbox.center = Vector3.forward * (thrombus.size * 0.2f);
+            hitbox.radius = thrombus.size * 0.66f;
+            thrombus.gameObject.SetActive(true);
+            return thrombus.transform.TransformPoint(hitbox.center);
+        }
+
+        IEnumerator GrowThrombus()
+        {
+            while (thrombus.growth < 1f)
+            {
+                if (!Bvr2Pause.Active) thrombus.growth = Mathf.MoveTowards(thrombus.growth, 1f, Time.unscaledDeltaTime / 5f);
+                yield return null;
+            }
         }
 
         IEnumerator Chase()
@@ -357,9 +390,9 @@ namespace BiologyVR.V2
                 // started directly at this beat
                 var b = V.plaques[1]; ruptured = 1;
                 var p = V.plaques[1]; p.rupture = 1f; V.plaques[1] = p;
-                thrombus.transform.position = Crest(1); thrombus.transform.rotation = Quaternion.LookRotation(V.Centre(b.s) - Crest(1));
-                thrombus.growth = 0.65f; thrombus.gameObject.SetActive(true);
-                embolus.stopAtS = narrowS; embolus.Launch(b.s + 1.5f, b.angleDeg);
+                Vector3 crest = Crest(1);
+                ShowThrombus(crest, V.Centre(b.s) - crest, 0.65f);
+                embolus.stopAtS = narrowS; embolus.Present(b.s + 1.5f, b.angleDeg);
                 PreDiscover("plaque", "foam", "thrombus", "embolus");
             }
             float launchS = embolus.S;
@@ -370,6 +403,7 @@ namespace BiologyVR.V2
             yield return Say("Он плывёт к узкой ветви. Догони и поймай его лучом Притяжения!", Mood.Surprised);
             const string xrHint = "Наведи BioTool на сгусток в красном кольце и держи правый курок · рядом можно схватить рукой (хват)";
             const string pcHint = "Наведи прицел на сгусток в красном кольце и держи ЛКМ · Shift — рывок";
+            embolus.BeginChase();
             Prompt(xrHint, pcHint);
             float idle = 0; bool hinted = false;
             System.Action onMissed = () => Hud.Toast("Мимо! Наведи на сгусток в красном кольце", Bvr2Style.Danger, 1.4f);
@@ -386,11 +420,12 @@ namespace BiologyVR.V2
                     Lodgings++;
                     yield return Occlusion();
                     // retry from the tear
-                    embolus.Launch(launchS, V.plaques[Mathf.Max(0, ruptured)].angleDeg);
+                    embolus.Present(launchS, V.plaques[Mathf.Max(0, ruptured)].angleDeg);
                     Arrive(launchS - 9f, 0.8f);
                     o.lesionConductance = 0.6f; game.environment.alarm = 0.4f;
                     embolus.speedFactor = 1.25f;
                     yield return Say("Ещё раз — быстрее! Используй рывок.", Mood.Serious);
+                    embolus.BeginChase();
                     Prompt(xrHint, pcHint);
                     continue;
                 }
