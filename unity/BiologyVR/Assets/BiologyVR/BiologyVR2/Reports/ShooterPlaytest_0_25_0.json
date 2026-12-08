@@ -1,0 +1,297 @@
+{
+  "version": "0.25.0",
+  "utc": "2026-12-08T10:44:44.232392+00:00",
+  "headset_verified": false,
+  "devices": [
+    {
+      "file": "BiologyVR2_Pico4_v0.25.0.apk",
+      "splash_asset": "pico_splash.png",
+      "exact_match": true,
+      "black_border": true,
+      "unity_logo_enabled": false,
+      "native_vr_image_assigned": true,
+      "android_icons": {
+        "app_icon": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "app_icon_round": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "ic_launcher_foreground": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 1.94
+        },
+        "ic_launcher_background": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 0.0
+        }
+      },
+      "approved_plasma_audio": [
+        {
+          "name": "BVR2_AntibodyPulse",
+          "hz": 48000,
+          "mono": true,
+          "duration_s": 0.2853,
+          "waveform_correlation": 0.94598,
+          "alignment_samples": 1
+        },
+        {
+          "name": "BVR2_SignalPulse",
+          "hz": 48000,
+          "mono": true,
+          "duration_s": 0.2853,
+          "waveform_correlation": 0.96931,
+          "alignment_samples": 1
+        }
+      ],
+      "sha256": "d47d17415380709e0bf496632b833a582146cd7fff0893702df7a1604ff30edc",
+      "emulator_cold_launch": true,
+      "launch_frame_correlation": 0.9945
+    },
+    {
+      "file": "BiologyVR2_MetaQuest_v0.25.0.apk",
+      "splash_asset": "vr_splash.png",
+      "exact_match": true,
+      "black_border": true,
+      "unity_logo_enabled": false,
+      "native_vr_image_assigned": true,
+      "android_icons": {
+        "app_icon": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "app_icon_round": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "ic_launcher_foreground": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 1.94
+        },
+        "ic_launcher_background": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 0.0
+        }
+      },
+      "approved_plasma_audio": [
+        {
+          "name": "BVR2_AntibodyPulse",
+          "hz": 48000,
+          "mono": true,
+          "duration_s": 0.2853,
+          "waveform_correlation": 0.94598,
+          "alignment_samples": 1
+        },
+        {
+          "name": "BVR2_SignalPulse",
+          "hz": 48000,
+          "mono": true,
+          "duration_s": 0.2853,
+          "waveform_correlation": 0.96931,
+          "alignment_samples": 1
+        }
+      ],
+      "sha256": "ee7841956d334ccdb2fbb048933db4aee2df646e80c8b65e15d26656ed289360",
+      "emulator_cold_launch": true,
+      "launch_frame_correlation": 0.9692
+    }
+  ],
+  "play_mode": {
+    "complete": true,
+    "utc": "2026-12-08T10:39:05.432131Z",
+    "seconds": 303.6,
+    "checks": [
+      "source cells do not consume the story scan",
+      "twelve clear docking tips, rings at bases, no pre-attached antigens",
+      "wrong docking leaves the spike bare",
+      "held triggers do not shoot through the scan transition",
+      "delaying fire holds a finite group of live enemies and preserves the wave ledger",
+      "normal chapter completes through final quiz",
+      "mixed waves of ten, twenty and fifty, capped at eight active with correct colour counts",
+      "all 80 shot viruses collected by neutrophils",
+      "all eighty first appear at a mature purple cell",
+      "landing on healthy wall produces a green cell, matures to purple and supplies a subsequent wave virus",
+      "three player docks attach distinct Ys after a rejected match",
+      "left trigger, right trigger and simultaneous fire work",
+      "purple armour requires three hits and retains intermediate damage",
+      "real scanner opens one Blender cell, five hits remove its T markers",
+      "both emitters stop while paused",
+      "all four recorded battle instructions played in sequence",
+      "four distinct combat sounds loaded",
+      "approved 48 kHz plasma recording on BVR2_AntibodyPulse",
+      "approved 48 kHz plasma recording on BVR2_SignalPulse",
+      "no missing or interrupted instructions, premature weapons or viruses at the wall",
+      "side artery opens in the chapter",
+      "red cells advance inside the side artery while the player is still",
+      "swimming into the branch stays inside the main lumen",
+      "direct checkpoint rebuilds the scan and wall target",
+      "checkpoint six restores the final wave and its living sources",
+      "changing chapter restores tools and removes targets"
+    ],
+    "errors": [],
+    "beats": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8
+    ],
+    "waves": [
+      1,
+      2,
+      3
+    ],
+    "durations": [
+      13.3180246,
+      21.0670967,
+      46.60859
+    ],
+    "perWave": [
+      10,
+      20,
+      50
+    ],
+    "purpleWave": [
+      4,
+      8,
+      20
+    ],
+    "fromWall": 80,
+    "maxOriginDistance": 0.118723005,
+    "sawHealthyApproach": true,
+    "sawMature": true,
+    "bornFromConverted": true,
+    "voices": [
+      {
+        "text": "Вот он, очаг инфекции: стенка у развилки заражена, и из её клеток выходят новые вирусы. Температура 38 и растёт.",
+        "clip": "VO_Chapter5_003_f85563a0",
+        "seconds": 13.392,
+        "at": 6.9
+      },
+      {
+        "text": "Отсканируй раздутую клетку — посмотрим, что с ней.",
+        "clip": "VO_Chapter5_004_3aeba7ba",
+        "seconds": 6.936,
+        "at": 20.6
+      },
+      {
+        "text": "Это заражённая клетка: вирус заставил её делать новые вирусы. Она раздулась, и из неё отпочковываются вирионы.",
+        "clip": "VO_Codex_029_50314e50",
+        "seconds": 13.512,
+        "at": 29.0
+      },
+      {
+        "text": "Подоспели нейтрофилы — самые многочисленные лейкоциты. Они первыми приходят в очаг и поглощают чужаков.",
+        "clip": "VO_Codex_030_8d430d8d",
+        "seconds": 11.544,
+        "at": 42.9
+      },
+      {
+        "text": "В левой руке — сканер. Новый режим — Сигнал. В правой — BioTool. Теперь он стреляет антителами.",
+        "clip": "VO_Chapter5_027_f5f443fe",
+        "seconds": 8.94,
+        "at": 54.8
+      },
+      {
+        "text": "Ёжик! Держи курок.",
+        "clip": "VO_Chapter5_028_9f0fd61a",
+        "seconds": 2.27,
+        "at": 64.1
+      },
+      {
+        "text": "Сканер поймал ёжика! Поверни вирион так, чтобы шип с таким же кончиком, как у антитела, смотрел на антитело, — и пристыкуй.",
+        "clip": "VO_Chapter5_006_ffb43e1d",
+        "seconds": 14.088,
+        "at": 108.0
+      },
+      {
+        "text": "Этот кончик не подходит. Ищи шип с колечком — как на концах антитела.",
+        "clip": "VO_Chapter5_007_639d5a59",
+        "seconds": 9.6,
+        "at": 122.4
+      },
+      {
+        "text": "Ключ найден! Антитело подходит только к своему эпитопу — как ключ к одному замку. Теперь твои антитела бьют точно в этот вирус.",
+        "clip": "VO_Codex_031_337b1ab8",
+        "seconds": 14.424,
+        "at": 132.4
+      },
+      {
+        "text": "Правильно! Антитела внутрь клетки не пролезают — тут нужны Т-киллеры.",
+        "clip": "VO_Chapter5_014_8c8c1fbb",
+        "seconds": 9.984,
+        "at": 149.2
+      },
+      {
+        "text": "Заражённые клетки выставили флажки. Отсканируй раздутую клетку.",
+        "clip": "VO_Chapter5_029_5e45f8fa",
+        "seconds": 5.24,
+        "at": 159.5
+      },
+      {
+        "text": "Т-киллеры — лимфоциты-убийцы. Они проверяют «флажки» на клетках и уничтожают заражённые вместе с вирусом внутри.",
+        "clip": "VO_Codex_032_5798db1a",
+        "seconds": 12.48,
+        "at": 166.2
+      },
+      {
+        "text": "Целься и жми курок!",
+        "clip": "VO_Chapter5_030_91954723",
+        "seconds": 1.87,
+        "at": 179.0
+      },
+      {
+        "text": "Апоптоз: заражённая клетка аккуратно погибает — сжимается и распадается на пузырьки. Вирусы внутри гибнут вместе с ней.",
+        "clip": "VO_Codex_033_e56a6f62",
+        "seconds": 13.68,
+        "at": 182.7
+      },
+      {
+        "text": "Очаг почти погас! Но он готовит последний выброс…",
+        "clip": "VO_Chapter5_012_5e22ea4d",
+        "seconds": 6.408,
+        "at": 196.7
+      },
+      {
+        "text": "Держись! Последняя волна — самая плотная.",
+        "clip": "VO_Chapter3_015_da628bc8",
+        "seconds": 6.0,
+        "at": 203.5
+      },
+      {
+        "text": "Победа! В крови остаются клетки памяти. Встретив этот вирус снова, иммунитет ответит за часы, а не за дни.",
+        "clip": "VO_Codex_034_a25fc086",
+        "seconds": 11.448,
+        "at": 262.7
+      },
+      {
+        "text": "Температура пошла вниз. Иммунитет победил — и, что важнее, запомнил врага в лицо.",
+        "clip": "VO_Chapter5_023_33a6083a",
+        "seconds": 8.616,
+        "at": 274.5
+      },
+      {
+        "text": "Три звезды! О такой обороне иммунологи пишут статьи.",
+        "clip": "VO_Chapter5_024_c5743a16",
+        "seconds": 5.952,
+        "at": 283.8
+      },
+      {
+        "text": "Именно! На этой памяти и держатся прививки.",
+        "clip": "VO_Chapter5_026_05b47683",
+        "seconds": 5.808,
+        "at": 294.0
+      }
+    ],
+    "left": 241,
+    "right": 281,
+    "maxLive": 8,
+    "greenLaunches": 48,
+    "violetLaunches": 32
+  }
+}

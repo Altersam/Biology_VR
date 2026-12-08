@@ -8,8 +8,8 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-EXPECTED_VERSION = "0.24.0"
-EXPECTED_CODE = 25
+EXPECTED_VERSION = "0.25.0"
+EXPECTED_CODE = 26
 
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = Path(r"C:\Program Files\Unity\Hub\Editor\6000.1.9f1\Editor\Data\PlaybackEngines\AndroidPlayer")

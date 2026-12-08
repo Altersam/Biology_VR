@@ -1,10 +1,10 @@
 {
-  "version": "0.24.0",
+  "version": "0.25.0",
   "unity": "6000.1.9f1",
   "art": "Biology VR: title screen and main menu with pause and saved progress; lab prologue (SecVarLab room with Flat Kit-style outlines, patient hologram, new tools) + six chapters in one artery (flow, plaque, first contact with a Beat Saber-style defence line fought with the phagocyte hands, wound, focus with twin-trigger shooting, a scan-first marked wall cell and automatic neutrophil cleanup, homeostasis); voiced professor with gestures, facial reactions, subtitles and lip sync; live voice recordings (VO_*.mp3) replace the synthesis automatically",
-  "updated_utc": "2026-12-08T10:04:35.532370+00:00",
+  "updated_utc": "2026-12-08T10:44:44.232392+00:00",
   "webgl_version": "0.10.0",
-  "android_release_version": "0.24.0",
+  "android_release_version": "0.25.0",
   "releases": [
     {
       "file": "BiologyVR_MetaQuest.apk",
@@ -367,11 +367,33 @@
       "device": "Meta Quest 2 / Pro / 3 / 3S",
       "tag": "v0.24.0",
       "headset_verified": false
+    },
+    {
+      "file": "BiologyVR2_Pico4_v0.25.0.apk",
+      "bytes": 88447338,
+      "sha256": "d47d17415380709e0bf496632b833a582146cd7fff0893702df7a1604ff30edc",
+      "version": "0.25.0",
+      "version_code": 26,
+      "application_id": "com.biologyvr.biologyvr2",
+      "device": "PICO 4 / PICO 4 Enterprise",
+      "tag": "v0.25.0",
+      "headset_verified": false
+    },
+    {
+      "file": "BiologyVR2_MetaQuest_v0.25.0.apk",
+      "bytes": 87563153,
+      "sha256": "ee7841956d334ccdb2fbb048933db4aee2df646e80c8b65e15d26656ed289360",
+      "version": "0.25.0",
+      "version_code": 26,
+      "application_id": "com.biologyvr.biologyvr2",
+      "device": "Meta Quest 2 / Pro / 3 / 3S",
+      "tag": "v0.25.0",
+      "headset_verified": false
     }
   ],
-  "pico_release_version": "0.24.0",
-  "quest_release_version": "0.24.0",
-  "android_version_code": 25,
+  "pico_release_version": "0.25.0",
+  "quest_release_version": "0.25.0",
+  "android_version_code": 26,
   "product": "Biology VR",
   "android_application_id": "com.biologyvr.biologyvr2",
   "previous_android_application_id": "com.biologyvr.arteryjourney",
