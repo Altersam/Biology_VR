@@ -1,47 +1,212 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Biology VR 1.27 — карточка игры</title>
 <meta name="description" content="Образовательная VR-игра о крови и сосудах. Скачать для PICO и Meta Quest, посмотреть игровой процесс, рассмотреть 3D-модели и провести урок биологии.">
 <link rel="canonical" href="https://altersam.github.io/Biology_VR/">
-<meta property="og:title" content="Biology VR 1.27 — внутри артерии"><meta property="og:description" content="Шесть глав, фрагменты прохождения, игровые модели и план урока биологии.">
-<meta property="og:type" content="website"><meta property="og:url" content="https://altersam.github.io/Biology_VR/"><meta property="og:image" content="https://altersam.github.io/Biology_VR/assets/game-1.27/screens/infection.png">
+<meta property="og:title" content="Biology VR 1.27 — внутри артерии">
+<meta property="og:description" content="Шесть глав, фрагменты прохождения, игровые модели и план урока биологии.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://altersam.github.io/Biology_VR/">
+<meta property="og:image" content="https://altersam.github.io/Biology_VR/assets/game-1.27/screens/infection.png">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/game-1.27/icon.png">
 <link rel="stylesheet" href="assets/css/game-card.css">
 <script type="module" src="assets/vendor/model-viewer-4.0.0/model-viewer.min.js"></script>
-</head><body>
+</head>
+<body>
 <a class="skip" href="#main">К содержанию</a>
-<header class="topbar"><div class="wrap topnav"><a class="brand" href="index.html">BIOLOGY <b>VR</b></a><nav aria-label="Разделы карточки"><a href="#route">Главы</a>
-<a href="#footage">Видео</a>
-<a href="#models">3D-модели</a>
-<a href="#lesson">Урок</a></nav></div></header>
+<header class="topbar">
+  <div class="wrap topnav">
+    <a class="brand" href="index.html">BIOLOGY <b>VR</b></a>
+    <nav aria-label="Разделы карточки">
+      <a href="#footage">Видео</a>
+      <a href="#route">Главы</a>
+      <a href="#models">3D-модели</a>
+      <a href="#lesson">Урок</a>
+    </nav>
+  </div>
+</header>
 <main id="main">
-<div class="hero wrap"><div class="intro"><p class="kicker">Биология · 8–9 классы</p><h1>Biology <em>VR</em></h1><p class="standfirst">Уменьшитесь до размеров клетки и пройдите путь от лаборатории до очага инфекции. Внутри артерии вы исследуете кровь сканером, закрываете разрыв в стенке сосуда и помогаете иммунной системе справиться с вирусами.</p>
-<div class="downloads"><a class="btn primary" href="https://github.com/Altersam/Biology_VR/releases/download/v1.27/BiologyVR2_Pico4_v1.27.apk">Скачать для PICO</a><a class="btn secondary" href="https://github.com/Altersam/Biology_VR/releases/download/v1.27/BiologyVR2_MetaQuest_v1.27.apk">Скачать для Meta Quest</a></div>
-<p class="release"><a href="https://github.com/Altersam/Biology_VR/releases/tag/v1.27">Релиз 1.27</a> <span>·</span> Android APK <span>·</span> PICO 4 / 4 Enterprise и Quest 2 / Pro / 3 / 3S</p></div>
-<figure class="hero-shot"><a href="assets/game-1.27/screens/infection.png"><img src="assets/game-1.27/screens/infection.png" width="1920" height="1080" alt="Игрок целится из двух инструментов в заражённую клетку на стенке артерии"></a><figcaption><span>Глава 5</span> Очаг инфекции</figcaption></figure></div>
-<section class="band" id="footage"><div class="wrap"><div class="section-title"><h2>Игра в движении</h2><p>Три фрагмента прохождения версии 1.27 с игровым звуком.</p></div>
-<div class="film-grid"><figure class="film"><video controls playsinline preload="none" width="1280" height="720" poster="assets/game-1.27/video/lab.webp" aria-label="В лаборатории"><source src="assets/game-1.27/video/lab.mp4" type="video/mp4"><a href="assets/game-1.27/video/lab.mp4">Скачать видео</a></video><figcaption><div><h3>В лаборатории</h3><time datetime="PT6S">00:06</time></div><p>Профессор и голограмма пациента перед входом в капсулу.</p></figcaption></figure>
-<figure class="film"><video controls playsinline preload="none" width="1280" height="720" poster="assets/game-1.27/video/scan.webp" aria-label="Сканирование эритроцита"><source src="assets/game-1.27/video/scan.mp4" type="video/mp4"><a href="assets/game-1.27/video/scan.mp4">Скачать видео</a></video><figcaption><div><h3>Сканирование эритроцита</h3><time datetime="PT7S">00:07</time></div><p>Проследите, как сканер выделяет клетку и открывает её учебную карточку.</p></figcaption></figure>
-<figure class="film"><video controls playsinline preload="none" width="1280" height="720" poster="assets/game-1.27/video/combat.webp" aria-label="Оборона артерии"><source src="assets/game-1.27/video/combat.mp4" type="video/mp4"><a href="assets/game-1.27/video/combat.mp4">Скачать видео</a></video><figcaption><div><h3>Оборона артерии</h3><time datetime="PT7S">00:07</time></div><p>Сканер и BioTool стреляют с двух рук. Игрок переводит огонь со стенки на вирусы в просвете сосуда.</p></figcaption></figure></div><div class="screen-links"><span>Скриншоты 1920 × 1080</span><a href="assets/game-1.27/screens/laboratory.png">Лаборатория</a>
-<a href="assets/game-1.27/screens/infection.png">Очаг инфекции</a></div></div></section>
-<section class="wrap content" id="route"><div class="split"><div><p class="kicker">Кампания</p><h2>От лаборатории до гомеостаза</h2><p class="sub">Профессор ставит задачу. Вы проверяете предположение в сосуде, а открытые знания собираются в кодексе.</p></div>
-<ol class="route"><li><span>Пролог</span><div><h3>Лаборатория</h3><p>Познакомьтесь с профессором, возьмите сканер и BioTool, обследуйте голограмму пациента и войдите в капсулу уменьшения.</p></div></li>
-<li><span>Глава 1</span><div><h3>Поток</h3><p>Найдите в крови эритроцит, лейкоцит и тромбоцит. Просканируйте их и исследуйте слои стенки артерии.</p></div></li>
-<li><span>Глава 2</span><div><h3>Бляшка</h3><p>Изучите бляшку и сгусток у разрыва. Когда фрагмент тромба оторвётся, поймайте его лучом BioTool.</p></div></li>
-<li><span>Глава 3</span><div><h3>Первый контакт</h3><p>Рассмотрите шип вируса, пометьте вирусы антителами и направьте к ним макрофаги. Затем удержите линию обороны.</p></div></li>
-<li><span>Глава 4</span><div><h3>Прорыв</h3><p>Закройте разрыв тромбоцитарной пробкой и укрепите её фибрином. Если образовались лишние сгустки, уберите их импульсом.</p></div></li>
-<li><span>Глава 5</span><div><h3>Очаг</h3><p>Отсканируйте фиолетовый вирус, подберите к шипам три антитела и отразите три волны. Для победы очистите и кровь, и заражённые клетки на стенке.</p></div></li>
-<li><span>Глава 6</span><div><h3>Гомеостаз</h3><p>Проплывите через шесть датчиков. Затем измените просвет сосуда и проследите, как меняются давление и пульс.</p></div></li></ol></div><details class="changes" id="release"><summary>Что изменилось в версии 1.27</summary><ul><li>В «Прорыве» подсказка о тромбе завершается, когда сгусток рассасывается.</li><li>В «Очаге» после сканирования вируса и подбора антител открывается стрельба с обеих рук. В трёх волнах 10, 20 и 50 вирусов. Заражённые клетки могут выпустить до десяти дополнительных вирусов в последней волне.</li><li>Во всех шести главах часть эритроцитов сворачивает в боковые сосуды.</li></ul><a href="https://github.com/Altersam/Biology_VR/releases/tag/v1.27">Полное описание релиза</a></details></section>
-<section class="band" id="models"><div class="wrap"><div class="section-title"><h2>Модели из игры</h2><p>Потяните мышью или пальцем, чтобы повернуть объект. Колесо и жест двумя пальцами меняют масштаб.</p></div><div class="model-grid"><article class="object"><model-viewer id="model-erythrocyte" src="assets/game-1.27/models/erythrocyte.glb" poster="assets/game-1.27/models/erythrocyte.webp" alt="Игровая модель — эритроцит" camera-controls touch-action="pan-y" interaction-prompt="none" loading="lazy" camera-orbit="25deg 65deg auto" shadow-intensity="0.55" exposure="1.1"><img slot="poster" class="model-poster" src="assets/game-1.27/models/erythrocyte.webp" alt="Эритроцит"></model-viewer><div class="object-text"><h3>Эритроцит</h3><p>Поверните диск сначала плашмя, затем ребром. Обратите внимание на тонкую середину и утолщённые края.</p><a class="asset-link" download href="assets/game-1.27/models/erythrocyte.glb">Скачать GLB</a></div></article>
-<article class="object"><model-viewer id="model-antibody" src="assets/game-1.27/models/antibody.glb" poster="assets/game-1.27/models/antibody.webp" alt="Игровая модель — антитело" camera-controls touch-action="pan-y" interaction-prompt="none" loading="lazy" camera-orbit="10deg 66deg auto" shadow-intensity="0.55" exposure="1.1"><img slot="poster" class="model-poster" src="assets/game-1.27/models/antibody.webp" alt="Антитело"></model-viewer><div class="object-text"><h3>Антитело</h3><p>Найдите два конца Y-образной молекулы. В мини-игре нужно совместить кончик антитела с подходящим участком на шипе вируса.</p><a class="asset-link" download href="assets/game-1.27/models/antibody.glb">Скачать GLB</a></div></article>
-<article class="object"><model-viewer id="model-virion" src="assets/game-1.27/models/virion.glb" poster="assets/game-1.27/models/virion.webp" alt="Игровая модель — фиолетовый вирус" camera-controls touch-action="pan-y" interaction-prompt="none" loading="lazy" camera-orbit="22deg 72deg auto" shadow-intensity="0.55" exposure="1.1"><img slot="poster" class="model-poster" src="assets/game-1.27/models/virion.webp" alt="Фиолетовый вирус"></model-viewer><div class="object-text"><h3>Фиолетовый вирус</h3><p>Рассмотрите шипы. В главе «Очаг» этот вирион сначала сканируют, а в бою для его уничтожения нужны три попадания.</p><a class="asset-link" download href="assets/game-1.27/models/virion.glb">Скачать GLB</a></div></article></div></div></section>
-<section class="lesson" id="lesson"><div class="wrap"><div class="lesson-heading"><div><p class="kicker">План урока · 45 минут · 8–9 классы</p><h2>Кто плывёт в крови?</h2></div><button type="button" class="print" id="print-plan">Печать плана</button></div><div class="lesson-plan"><aside><h3>Цель занятия</h3><p>Отличать эритроциты, лейкоциты и тромбоциты в модели крови и связывать наблюдаемый признак с функцией.</p><h3>Подготовка</h3><p>До урока установите APK для своего шлема, откройте главу «Поток» и подготовьте таблицу с графами «Элемент крови», «Признак» и «Функция». Если шлем один, выводите изображение для класса или используйте фрагмент со сканированием для наблюдателей.</p><h3>Результат</h3><p>Ученик узнаёт три элемента крови и объясняет функцию каждого. Эритроциты переносят кислород, лейкоциты участвуют в иммунной защите, а тромбоциты образуют пробку при повреждении сосуда.</p></aside><ol class="schedule"><li><span>0–5 мин</span><div><h3>Поставить вопрос</h3><p>Учитель показывает модель эритроцита. Ученики предполагают, как отличить его от лейкоцита и тромбоцита, если в потоке все они движутся.</p></div></li>
-<li><span>5–10 мин</span><div><h3>Разобрать управление</h3><p>Посмотрите фрагмент со сканером. Один ученик наводит сканер и удерживает левый курок, второй зачитывает задание и следит за результатом.</p></div></li>
-<li><span>10–25 мин</span><div><h3>Исследовать кровь в парах</h3><p>В главе «Поток» выполните задания профессора по порядку. Для эритроцита, лейкоцита и тромбоцита запишите по одному видимому признаку и одной функции. После первой карточки поменяйтесь ролями.</p></div></li>
-<li><span>25–35 мин</span><div><h3>Сопоставить результаты</h3><p>Снимите шлем. Сверьте записи в группе и подпишите три элемента крови. Отдельно отметьте, что удалось увидеть, а какую информацию сообщил профессор или кодекс.</p></div></li>
-<li><span>35–42 мин</span><div><h3>Применить знания</h3><p>Рассмотрите нехватку кислорода в тканях, появление чужеродного агента в крови и разрыв стенки сосуда. Подберите участника для каждой ситуации и обоснуйте ответ.</p></div></li>
-<li><span>42–45 мин</span><div><h3>Проверить понимание</h3><p>Каждый письменно отвечает на вопрос «Как я узнал эритроцит и какую работу он выполняет?» Учитель проверяет признак и функцию.</p></div></li></ol></div></div></section>
-</main><footer><div class="wrap footer"><a class="brand" href="index.html">Biology VR</a><a href="catalog.html">Каталог сцен</a><a href="curriculum.html">Материалы по классам</a><a href="https://github.com/Altersam/Biology_VR/blob/main/CONCEPTBOOK.md">Текстовая карточка</a><a href="https://github.com/Altersam/Biology_VR/releases/tag/v1.27">Релиз на GitHub</a></div></footer>
+  <section class="hero" aria-labelledby="hero-title">
+    <img class="hero-photo" src="assets/game-1.27/screens/infection.png" width="1920" height="1080" fetchpriority="high" alt="Игрок целится из двух инструментов в заражённую клетку на стенке артерии">
+    <div class="hero-shade" aria-hidden="true"></div>
+    <p class="shot-label"><a href="assets/game-1.27/screens/infection.png">Глава 5 · Очаг инфекции</a></p>
+    <div class="wrap hero-layout">
+      <div class="intro">
+        <p class="kicker">Биология · 8–9 классы</p>
+        <h1 id="hero-title">Biology <em>VR</em></h1>
+        <p class="standfirst">Уменьшитесь до размеров клетки и пройдите путь от лаборатории до очага инфекции. Внутри артерии вы исследуете кровь сканером, закрываете разрыв в стенке сосуда и помогаете иммунной системе справиться с вирусами.</p>
+        <div class="downloads">
+          <a class="btn primary" href="https://github.com/Altersam/Biology_VR/releases/download/v1.27/BiologyVR2_Pico4_v1.27.apk">Скачать для PICO</a>
+          <a class="btn secondary" href="https://github.com/Altersam/Biology_VR/releases/download/v1.27/BiologyVR2_MetaQuest_v1.27.apk">Скачать для Meta Quest</a>
+        </div>
+        <p class="release"><a href="https://github.com/Altersam/Biology_VR/releases/tag/v1.27">Релиз 1.27</a> <span>·</span> Android APK <span>·</span> PICO 4 / 4 Enterprise и Quest 2 / Pro / 3 / 3S</p>
+      </div>
+      <figure class="hero-lab">
+        <a href="assets/game-1.27/screens/laboratory.png"><img src="assets/game-1.27/screens/laboratory.png" width="1920" height="1080" alt="Лаборатория: профессор, голограмма пациента и два инструмента на полу"></a>
+        <figcaption>Пролог · Лаборатория</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band stage" id="footage">
+    <div class="wrap">
+      <div class="section-title">
+        <h2>Игра в движении</h2>
+        <p>Три фрагмента прохождения версии 1.27 с игровым звуком.</p>
+      </div>
+      <div class="film-grid">
+        <figure class="film">
+          <video controls playsinline preload="none" width="1280" height="720" poster="assets/game-1.27/video/lab.webp" aria-label="В лаборатории">
+            <source src="assets/game-1.27/video/lab.mp4" type="video/mp4">
+            <a href="assets/game-1.27/video/lab.mp4">Скачать видео</a>
+          </video>
+          <figcaption>
+            <div><h3>В лаборатории</h3><time datetime="PT6S">00:06</time></div>
+            <p>Профессор и голограмма пациента перед входом в капсулу.</p>
+          </figcaption>
+        </figure>
+        <figure class="film">
+          <video controls playsinline preload="none" width="1280" height="720" poster="assets/game-1.27/video/scan.webp" aria-label="Сканирование эритроцита">
+            <source src="assets/game-1.27/video/scan.mp4" type="video/mp4">
+            <a href="assets/game-1.27/video/scan.mp4">Скачать видео</a>
+          </video>
+          <figcaption>
+            <div><h3>Сканирование эритроцита</h3><time datetime="PT7S">00:07</time></div>
+            <p>Проследите, как сканер выделяет клетку и открывает её учебную карточку.</p>
+          </figcaption>
+        </figure>
+        <figure class="film">
+          <video controls playsinline preload="none" width="1280" height="720" poster="assets/game-1.27/video/combat.webp" aria-label="Оборона артерии">
+            <source src="assets/game-1.27/video/combat.mp4" type="video/mp4">
+            <a href="assets/game-1.27/video/combat.mp4">Скачать видео</a>
+          </video>
+          <figcaption>
+            <div><h3>Оборона артерии</h3><time datetime="PT7S">00:07</time></div>
+            <p>Сканер и BioTool стреляют с двух рук. Игрок переводит огонь со стенки на вирусы в просвете сосуда.</p>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="screen-links">
+        <span>Скриншоты 1920 × 1080</span>
+        <a href="assets/game-1.27/screens/laboratory.png">Лаборатория</a>
+        <a href="assets/game-1.27/screens/infection.png">Очаг инфекции</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="content" id="route">
+    <div class="wrap split">
+      <div class="route-intro">
+        <p class="kicker">Кампания</p>
+        <h2>От лаборатории до гомеостаза</h2>
+        <p class="sub">Профессор ставит задачу. Вы проверяете предположение в сосуде, а открытые знания собираются в кодексе.</p>
+      </div>
+      <ol class="route">
+        <li><span>Пролог</span><div><h3>Лаборатория</h3><p>Познакомьтесь с профессором, возьмите сканер и BioTool, обследуйте голограмму пациента и войдите в капсулу уменьшения.</p></div></li>
+        <li><span>Глава 1</span><div><h3>Поток</h3><p>Найдите в крови эритроцит, лейкоцит и тромбоцит. Просканируйте их и исследуйте слои стенки артерии.</p></div></li>
+        <li><span>Глава 2</span><div><h3>Бляшка</h3><p>Изучите бляшку и сгусток у разрыва. Когда фрагмент тромба оторвётся, поймайте его лучом BioTool.</p></div></li>
+        <li><span>Глава 3</span><div><h3>Первый контакт</h3><p>Рассмотрите шип вируса, пометьте вирусы антителами и направьте к ним макрофаги. Затем удержите линию обороны.</p></div></li>
+        <li><span>Глава 4</span><div><h3>Прорыв</h3><p>Закройте разрыв тромбоцитарной пробкой и укрепите её фибрином. Если образовались лишние сгустки, уберите их импульсом.</p></div></li>
+        <li><span>Глава 5</span><div><h3>Очаг</h3><p>Отсканируйте фиолетовый вирус, подберите к шипам три антитела и отразите три волны. Для победы очистите и кровь, и заражённые клетки на стенке.</p></div></li>
+        <li><span>Глава 6</span><div><h3>Гомеостаз</h3><p>Проплывите через шесть датчиков. Затем измените просвет сосуда и проследите, как меняются давление и пульс.</p></div></li>
+      </ol>
+    </div>
+    <div class="wrap">
+      <details class="changes" id="release">
+        <summary>Что изменилось в версии 1.27</summary>
+        <ul>
+          <li>В «Прорыве» подсказка о тромбе завершается, когда сгусток рассасывается.</li>
+          <li>В «Очаге» после сканирования вируса и подбора антител открывается стрельба с обеих рук. В трёх волнах 10, 20 и 50 вирусов. Заражённые клетки могут выпустить до десяти дополнительных вирусов в последней волне.</li>
+          <li>Во всех шести главах часть эритроцитов сворачивает в боковые сосуды.</li>
+        </ul>
+        <a href="https://github.com/Altersam/Biology_VR/releases/tag/v1.27">Полное описание релиза</a>
+      </details>
+    </div>
+  </section>
+
+  <section class="band specimens" id="models">
+    <div class="wrap">
+      <div class="section-title">
+        <h2>Модели из игры</h2>
+        <p>Потяните мышью или пальцем, чтобы повернуть объект. Колесо и жест двумя пальцами меняют масштаб.</p>
+      </div>
+      <div class="model-grid">
+        <article class="object">
+          <model-viewer id="model-erythrocyte" src="assets/game-1.27/models/erythrocyte.glb" poster="assets/game-1.27/models/erythrocyte.webp" alt="Игровая модель — эритроцит" camera-controls touch-action="pan-y" interaction-prompt="none" loading="lazy" camera-orbit="25deg 65deg auto" shadow-intensity="0.55" exposure="1.1">
+            <img slot="poster" class="model-poster" src="assets/game-1.27/models/erythrocyte.webp" alt="Эритроцит">
+          </model-viewer>
+          <div class="object-text">
+            <h3>Эритроцит</h3>
+            <p>Поверните диск сначала плашмя, затем ребром. Обратите внимание на тонкую середину и утолщённые края.</p>
+            <a class="asset-link" download href="assets/game-1.27/models/erythrocyte.glb">Скачать GLB</a>
+          </div>
+        </article>
+        <article class="object">
+          <model-viewer id="model-antibody" src="assets/game-1.27/models/antibody.glb" poster="assets/game-1.27/models/antibody.webp" alt="Игровая модель — антитело" camera-controls touch-action="pan-y" interaction-prompt="none" loading="lazy" camera-orbit="10deg 66deg auto" shadow-intensity="0.55" exposure="1.1">
+            <img slot="poster" class="model-poster" src="assets/game-1.27/models/antibody.webp" alt="Антитело">
+          </model-viewer>
+          <div class="object-text">
+            <h3>Антитело</h3>
+            <p>Найдите два конца Y-образной молекулы. В мини-игре нужно совместить кончик антитела с подходящим участком на шипе вируса.</p>
+            <a class="asset-link" download href="assets/game-1.27/models/antibody.glb">Скачать GLB</a>
+          </div>
+        </article>
+        <article class="object">
+          <model-viewer id="model-virion" src="assets/game-1.27/models/virion.glb" poster="assets/game-1.27/models/virion.webp" alt="Игровая модель — фиолетовый вирус" camera-controls touch-action="pan-y" interaction-prompt="none" loading="lazy" camera-orbit="22deg 72deg auto" shadow-intensity="0.55" exposure="1.1">
+            <img slot="poster" class="model-poster" src="assets/game-1.27/models/virion.webp" alt="Фиолетовый вирус">
+          </model-viewer>
+          <div class="object-text">
+            <h3>Фиолетовый вирус</h3>
+            <p>Рассмотрите шипы. В главе «Очаг» этот вирион сначала сканируют, а в бою для его уничтожения нужны три попадания.</p>
+            <a class="asset-link" download href="assets/game-1.27/models/virion.glb">Скачать GLB</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="lesson" id="lesson">
+    <div class="wrap">
+      <div class="lesson-heading">
+        <div>
+          <p class="kicker">План урока · 45 минут · 8–9 классы</p>
+          <h2>Кто плывёт в крови?</h2>
+        </div>
+        <button type="button" class="print" id="print-plan">Печать плана</button>
+      </div>
+      <div class="lesson-plan">
+        <aside>
+          <h3>Цель занятия</h3>
+          <p>Отличать эритроциты, лейкоциты и тромбоциты в модели крови и связывать наблюдаемый признак с функцией.</p>
+          <h3>Подготовка</h3>
+          <p>До урока установите APK для своего шлема, откройте главу «Поток» и подготовьте таблицу с графами «Элемент крови», «Признак» и «Функция». Если шлем один, выводите изображение для класса или используйте фрагмент со сканированием для наблюдателей.</p>
+          <h3>Результат</h3>
+          <p>Ученик узнаёт три элемента крови и объясняет функцию каждого. Эритроциты переносят кислород, лейкоциты участвуют в иммунной защите, а тромбоциты образуют пробку при повреждении сосуда.</p>
+        </aside>
+        <ol class="schedule">
+          <li><span>0–5 мин</span><div><h3>Поставить вопрос</h3><p>Учитель показывает модель эритроцита. Ученики предполагают, как отличить его от лейкоцита и тромбоцита, если в потоке все они движутся.</p></div></li>
+          <li><span>5–10 мин</span><div><h3>Разобрать управление</h3><p>Посмотрите фрагмент со сканером. Один ученик наводит сканер и удерживает левый курок, второй зачитывает задание и следит за результатом.</p></div></li>
+          <li><span>10–25 мин</span><div><h3>Исследовать кровь в парах</h3><p>В главе «Поток» выполните задания профессора по порядку. Для эритроцита, лейкоцита и тромбоцита запишите по одному видимому признаку и одной функции. После первой карточки поменяйтесь ролями.</p></div></li>
+          <li><span>25–35 мин</span><div><h3>Сопоставить результаты</h3><p>Снимите шлем. Сверьте записи в группе и подпишите три элемента крови. Отдельно отметьте, что удалось увидеть, а какую информацию сообщил профессор или кодекс.</p></div></li>
+          <li><span>35–42 мин</span><div><h3>Применить знания</h3><p>Рассмотрите нехватку кислорода в тканях, появление чужеродного агента в крови и разрыв стенки сосуда. Подберите участника для каждой ситуации и обоснуйте ответ.</p></div></li>
+          <li><span>42–45 мин</span><div><h3>Проверить понимание</h3><p>Каждый письменно отвечает на вопрос «Как я узнал эритроцит и какую работу он выполняет?» Учитель проверяет признак и функцию.</p></div></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap footer">
+    <a class="brand" href="index.html">Biology VR</a>
+    <a href="catalog.html">Каталог сцен</a>
+    <a href="curriculum.html">Материалы по классам</a>
+    <a href="https://github.com/Altersam/Biology_VR/blob/main/CONCEPTBOOK.md">Текстовая карточка</a>
+    <a href="https://github.com/Altersam/Biology_VR/releases/tag/v1.27">Релиз на GitHub</a>
+  </div>
+</footer>
 <script src="assets/js/game-card.js"></script>
-</body></html>
+</body>
+</html>
