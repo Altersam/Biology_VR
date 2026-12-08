@@ -1,0 +1,41 @@
+{
+  "utc": "2026-10-21T05:53:55.1005171Z",
+  "device": "Meta Quest 2 / Pro / 3 / 3S",
+  "supportedDevices": [
+    "quest2",
+    "cambria",
+    "eureka",
+    "quest3s"
+  ],
+  "minSdk": 29,
+  "targetSdk": 34,
+  "graphics": "OpenGLES3",
+  "architecture": "ARM64",
+  "il2cpp": true,
+  "enabledFeatures": [
+    "OpenXRCompositionLayersFeature",
+    "MetaQuestFeature",
+    "MetaQuestTouchPlusControllerProfile",
+    "MetaQuestTouchProControllerProfile",
+    "OculusTouchControllerProfile"
+  ],
+  "validation": [
+    {
+      "message": "The OpenXR Package Settings asset has duplicate settings and must be regenerated.",
+      "error": false
+    },
+    {
+      "message": "[Optional] Switch to use InputSystem.XR.PoseControl instead of OpenXR.Input.PoseControl, which will be deprecated in a future release.",
+      "error": false
+    },
+    {
+      "message": "[Optional] Switch to use StickControl thumbsticks instead of Vector2Control, but may break existing projects that have code dependencies to the Vector2Control type. StickControl allows more input options for thumbstick-based control, such as acting as both a combined 2D vector, two independent axes or a four-way Dpad with 4 independent buttons.",
+      "error": false
+    },
+    {
+      "message": "[Optional] Latency Optimization is recommended to be set to <b>Prioritize Input Polling</b> when Meta Quest support is enabled.",
+      "error": false
+    }
+  ],
+  "headsetVerified": false
+}

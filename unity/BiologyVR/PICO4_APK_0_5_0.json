@@ -1,0 +1,31 @@
+{
+  "utc": "2026-10-12T04:46:16.053775+00:00",
+  "version": "0.5.0",
+  "version_code": 6,
+  "device": "PICO 4 / PICO 4 Enterprise",
+  "file": "BiologyVR_Pico4_v0.5.0.apk",
+  "local_path": "Z:\\YandexDisk\\ПетПроекты\\Biology_VR\\3д\\Unity\\bio_v0.2\\Builds\\Pico4\\BiologyVR_Pico4_v0.5.0.apk",
+  "bytes": 77256609,
+  "sha256": "0dede3a705c09620280706680ad0f7a5a024aa62396be97ec0a717e3001e98a9",
+  "verification": {
+    "manifest_readable": true,
+    "application_id": true,
+    "version_matches": true,
+    "min_sdk_29": true,
+    "target_sdk_34": true,
+    "arm64_only": true,
+    "unity_runtime": true,
+    "il2cpp_runtime": true,
+    "openxr_runtime": true,
+    "pico_vr_manifest": true,
+    "pico_sdk_manifest": true,
+    "controller_manifest": true,
+    "signature_valid": true
+  },
+  "hardware_verified": false,
+  "github_release_uploaded": true,
+  "release_url": "https://github.com/Altersam/Biology_VR_App/releases/tag/v0.5.0",
+  "download_url": "https://github.com/Altersam/Biology_VR_App/releases/download/v0.5.0/BiologyVR_Pico4_v0.5.0.apk",
+  "source_commit": "e89446b073bd9bc00680ca2525174e7ebff4ad21",
+  "github_asset_digest_matches": true
+}

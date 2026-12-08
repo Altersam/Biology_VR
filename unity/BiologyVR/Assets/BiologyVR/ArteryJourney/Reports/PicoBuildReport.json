@@ -1,0 +1,14 @@
+{
+  "utc": "2026-10-21T05:53:48.5630496Z",
+  "result": "Succeeded",
+  "unityResult": "Succeeded",
+  "apkExists": true,
+  "errors": 0,
+  "warnings": 14,
+  "sizeBytes": 84055381,
+  "unityReportedSizeBytes": 1075974957,
+  "seconds": 149.829401,
+  "path": "Z:/BiologyVR_bio_03/Builds/Pico4Enterprise/BiologyVR_Pico4Enterprise.apk",
+  "device": "Pico 4 Enterprise",
+  "headsetVerified": false
+}

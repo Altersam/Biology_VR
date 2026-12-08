@@ -1,0 +1,23 @@
+{
+  "utc": "2026-11-11T09:34:00.611924Z",
+  "headset": "Quest",
+  "device": "Meta Quest 2 / Pro / 3 / 3S",
+  "result": "Succeeded",
+  "unityResult": "Succeeded",
+  "errors": 0,
+  "warnings": 14,
+  "errorMessages": [],
+  "seconds": 27.7339317,
+  "path": "Z:\\BiologyVR_bio_03\\Builds\\BiologyVR2\\BiologyVR2_MetaQuest_v0.16.0.apk",
+  "file": "BiologyVR2_MetaQuest_v0.16.0.apk",
+  "bytes": 71269274,
+  "sha256": "86f7dda8a80d11e10f14efe548cbfc5b20b6e94de522e02c2a6fb802f3130e38",
+  "scene": "Assets/BiologyVR/BiologyVR2/Scenes/BiologyVR2.unity",
+  "appId": "com.biologyvr.biologyvr2",
+  "productName": "Biology VR",
+  "version": "0.16.0",
+  "versionCode": 17,
+  "msaa": 4,
+  "renderScale": 1.0,
+  "headsetVerified": false
+}

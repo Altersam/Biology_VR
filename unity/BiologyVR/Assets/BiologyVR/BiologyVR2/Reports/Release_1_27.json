@@ -1,0 +1,115 @@
+{
+  "version": "1.27",
+  "android_version_code": 29,
+  "utc": "2026-12-08T13:43:59.902262+00:00",
+  "headset_verified": false,
+  "devices": [
+    {
+      "file": "BiologyVR2_Pico4_v1.27.apk",
+      "upgraded_from": "0.27.0",
+      "installed_sha256": "29906e3d27572359c418218d172ed7b7d4facd602aa6fd5f2f9d8b8560cfa613",
+      "emulator_cold_launch": true,
+      "launch_frame_correlation": 0.9692,
+      "splash_and_audio": {
+        "file": "BiologyVR2_Pico4_v1.27.apk",
+        "splash_asset": "pico_splash.png",
+        "exact_match": true,
+        "black_border": true,
+        "unity_logo_enabled": false,
+        "native_vr_image_assigned": true,
+        "android_icons": {
+          "app_icon": {
+            "densities": 6,
+            "max_pixel_error_out_of_255": 4.4
+          },
+          "app_icon_round": {
+            "densities": 6,
+            "max_pixel_error_out_of_255": 4.4
+          },
+          "ic_launcher_foreground": {
+            "densities": 6,
+            "max_pixel_error_out_of_255": 1.94
+          },
+          "ic_launcher_background": {
+            "densities": 6,
+            "max_pixel_error_out_of_255": 0.0
+          }
+        },
+        "approved_plasma_audio": [
+          {
+            "name": "BVR2_AntibodyPulse",
+            "hz": 48000,
+            "mono": true,
+            "duration_s": 0.2853,
+            "waveform_correlation": 0.94598,
+            "alignment_samples": 1
+          },
+          {
+            "name": "BVR2_SignalPulse",
+            "hz": 48000,
+            "mono": true,
+            "duration_s": 0.2853,
+            "waveform_correlation": 0.96931,
+            "alignment_samples": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "BiologyVR2_MetaQuest_v1.27.apk",
+      "upgraded_from": "0.27.0",
+      "installed_sha256": "1b2524de66b1f7a5837e28b768af2e959aaeb3a48f17d97e567adf2aa3e240aa",
+      "emulator_cold_launch": true,
+      "launch_frame_correlation": 0.9692,
+      "splash_and_audio": {
+        "file": "BiologyVR2_MetaQuest_v1.27.apk",
+        "splash_asset": "vr_splash.png",
+        "exact_match": true,
+        "black_border": true,
+        "unity_logo_enabled": false,
+        "native_vr_image_assigned": true,
+        "android_icons": {
+          "app_icon": {
+            "densities": 6,
+            "max_pixel_error_out_of_255": 4.4
+          },
+          "app_icon_round": {
+            "densities": 6,
+            "max_pixel_error_out_of_255": 4.4
+          },
+          "ic_launcher_foreground": {
+            "densities": 6,
+            "max_pixel_error_out_of_255": 1.94
+          },
+          "ic_launcher_background": {
+            "densities": 6,
+            "max_pixel_error_out_of_255": 0.0
+          }
+        },
+        "approved_plasma_audio": [
+          {
+            "name": "BVR2_AntibodyPulse",
+            "hz": 48000,
+            "mono": true,
+            "duration_s": 0.2853,
+            "waveform_correlation": 0.94598,
+            "alignment_samples": 1
+          },
+          {
+            "name": "BVR2_SignalPulse",
+            "hz": 48000,
+            "mono": true,
+            "duration_s": 0.2853,
+            "waveform_correlation": 0.96931,
+            "alignment_samples": 1
+          }
+        ]
+      }
+    }
+  ],
+  "gameplay_baseline": {
+    "tag_at_test": "v0.27.0",
+    "commit": "5608ee16db7fd103a0d3e4a785f9661cf04648ac",
+    "report": "CampaignPlaytest_0_27_0.json"
+  }
+}

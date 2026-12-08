@@ -1,0 +1,188 @@
+{
+  "version": "0.22.0",
+  "unity": "6000.1.9f1",
+  "tested_utc": "2026-12-08T08:05:22.620840+00:00",
+  "headset_verified": false,
+  "play_mode": {
+    "complete": true,
+    "utc": "2026-12-08T07:57:44.0490644Z",
+    "seconds": 224.8,
+    "checks": [
+      "held triggers do not shoot through the scan transition",
+      "waiting player gets three live targets with no extra spawns or escapes",
+      "normal chapter completes through final quiz",
+      "four finite waves of 3, 4, 4 and 5, at most four live",
+      "all 16 shot viruses collected by neutrophils",
+      "left trigger, right trigger and simultaneous fire work",
+      "purple armour requires three hits and retains intermediate damage",
+      "real scanner opens one Blender cell, five hits remove its T markers",
+      "both emitters stop while paused",
+      "all four recorded battle instructions played in sequence",
+      "four distinct combat sounds loaded",
+      "no missing or interrupted instructions, premature weapons or viruses at the wall",
+      "direct checkpoint rebuilds the scan and wall target",
+      "changing chapter restores tools and removes targets"
+    ],
+    "errors": [],
+    "beats": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8
+    ],
+    "waves": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "durations": [
+      3.47931123,
+      5.2187624,
+      9.561896,
+      5.155962
+    ],
+    "voices": [
+      {
+        "text": "Вот он, очаг инфекции: стенка у развилки заражена, и из её клеток выходят новые вирусы. Температура 38 и растёт.",
+        "clip": "VO_Chapter5_003_f85563a0",
+        "seconds": 13.392,
+        "at": 3.8
+      },
+      {
+        "text": "Отсканируй раздутую клетку — посмотрим, что с ней.",
+        "clip": "VO_Chapter5_004_3aeba7ba",
+        "seconds": 6.936,
+        "at": 17.5
+      },
+      {
+        "text": "Это заражённая клетка: вирус заставил её делать новые вирусы. Она раздулась, и из неё отпочковываются вирионы.",
+        "clip": "VO_Codex_029_50314e50",
+        "seconds": 13.512,
+        "at": 25.9
+      },
+      {
+        "text": "Подоспели нейтрофилы — самые многочисленные лейкоциты. Они первыми приходят в очаг и поглощают чужаков.",
+        "clip": "VO_Codex_030_8d430d8d",
+        "seconds": 11.544,
+        "at": 39.8
+      },
+      {
+        "text": "В левой руке — сканер. Новый режим — Сигнал. В правой — BioTool. Теперь он стреляет антителами.",
+        "clip": "VO_Chapter5_027_f5f443fe",
+        "seconds": 8.94,
+        "at": 51.7
+      },
+      {
+        "text": "Ёжик! Держи курок.",
+        "clip": "VO_Chapter5_028_9f0fd61a",
+        "seconds": 2.27,
+        "at": 64.5
+      },
+      {
+        "text": "Сканер поймал ёжика! Поверни вирион так, чтобы шип с таким же кончиком, как у антитела, смотрел на антитело, — и пристыкуй.",
+        "clip": "VO_Chapter5_006_ffb43e1d",
+        "seconds": 14.088,
+        "at": 73.4
+      },
+      {
+        "text": "Ключ найден! Антитело подходит только к своему эпитопу — как ключ к одному замку. Теперь твои антитела бьют точно в этот вирус.",
+        "clip": "VO_Codex_031_337b1ab8",
+        "seconds": 14.424,
+        "at": 89.9
+      },
+      {
+        "text": "Правильно! Антитела внутрь клетки не пролезают — тут нужны Т-киллеры.",
+        "clip": "VO_Chapter5_014_8c8c1fbb",
+        "seconds": 9.984,
+        "at": 106.7
+      },
+      {
+        "text": "Заражённые клетки выставили флажки. Отсканируй раздутую клетку.",
+        "clip": "VO_Chapter5_029_5e45f8fa",
+        "seconds": 5.24,
+        "at": 117.0
+      },
+      {
+        "text": "Т-киллеры — лимфоциты-убийцы. Они проверяют «флажки» на клетках и уничтожают заражённые вместе с вирусом внутри.",
+        "clip": "VO_Codex_032_5798db1a",
+        "seconds": 12.48,
+        "at": 123.7
+      },
+      {
+        "text": "Целься и жми курок!",
+        "clip": "VO_Chapter5_030_91954723",
+        "seconds": 1.87,
+        "at": 136.5
+      },
+      {
+        "text": "Апоптоз: заражённая клетка аккуратно погибает — сжимается и распадается на пузырьки. Вирусы внутри гибнут вместе с ней.",
+        "clip": "VO_Codex_033_e56a6f62",
+        "seconds": 13.68,
+        "at": 140.2
+      },
+      {
+        "text": "Очаг почти погас! Но он готовит последний выброс…",
+        "clip": "VO_Chapter5_012_5e22ea4d",
+        "seconds": 6.408,
+        "at": 154.2
+      },
+      {
+        "text": "Держись! Последняя волна — самая плотная.",
+        "clip": "VO_Chapter3_015_da628bc8",
+        "seconds": 6.0,
+        "at": 170.6
+      },
+      {
+        "text": "Победа! В крови остаются клетки памяти. Встретив этот вирус снова, иммунитет ответит за часы, а не за дни.",
+        "clip": "VO_Codex_034_a25fc086",
+        "seconds": 11.448,
+        "at": 187.4
+      },
+      {
+        "text": "Температура пошла вниз. Иммунитет победил — и, что важнее, запомнил врага в лицо.",
+        "clip": "VO_Chapter5_023_33a6083a",
+        "seconds": 8.616,
+        "at": 199.2
+      },
+      {
+        "text": "Три звезды! О такой обороне иммунологи пишут статьи.",
+        "clip": "VO_Chapter5_024_c5743a16",
+        "seconds": 5.952,
+        "at": 208.6
+      },
+      {
+        "text": "Именно! На этой памяти и держатся прививки.",
+        "clip": "VO_Chapter5_026_05b47683",
+        "seconds": 5.808,
+        "at": 218.4
+      }
+    ],
+    "left": 30,
+    "right": 32,
+    "maxLive": 3,
+    "greenLaunches": 11,
+    "violetLaunches": 5,
+    "chapter_transition": "Chapter 5 completed in the shipping source, followed by chapter 3 with both blasters off and its original virus budget."
+  },
+  "android_emulator": [
+    {
+      "file": "BiologyVR2_MetaQuest_v0.22.0.apk",
+      "installed": true,
+      "activity_launched": true,
+      "xr_runtime_available": false,
+      "fatal_exception": false
+    },
+    {
+      "file": "BiologyVR2_Pico4_v0.22.0.apk",
+      "installed": true,
+      "activity_launched": true,
+      "xr_runtime_available": false,
+      "fatal_exception": false
+    }
+  ]
+}

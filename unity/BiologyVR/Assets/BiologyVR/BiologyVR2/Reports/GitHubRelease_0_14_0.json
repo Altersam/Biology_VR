@@ -1,0 +1,41 @@
+{
+  "utc": "2026-11-04T16:36:39.413144+00:00",
+  "version": "0.14.0",
+  "tag": "v0.14.0",
+  "application_id": "com.biologyvr.biologyvr2",
+  "repository": "Z:\\YandexDisk\\ПетПроекты\\Biology_VR\\3д\\Github_VR\\Biology_VR_App",
+  "passed": true,
+  "verified_copies": 1220,
+  "source_files": 1218,
+  "source_bytes": 57621824,
+  "release_files": [
+    {
+      "file": "BiologyVR2_Pico4_v0.14.0.apk",
+      "bytes": 71425589,
+      "sha256": "ba71a92e8c0582645f018bc4f2f6b46729c6737992b659013a5d27aac1e06769",
+      "version": "0.14.0",
+      "version_code": 15,
+      "application_id": "com.biologyvr.biologyvr2",
+      "device": "PICO 4 / PICO 4 Enterprise",
+      "tag": "v0.14.0",
+      "headset_verified": false
+    },
+    {
+      "file": "BiologyVR2_MetaQuest_v0.14.0.apk",
+      "bytes": 70541454,
+      "sha256": "92b365ce5ac25370404efaa984b3349e93dd01534c972bceca85781bb74f7f5c",
+      "version": "0.14.0",
+      "version_code": 15,
+      "application_id": "com.biologyvr.biologyvr2",
+      "device": "Meta Quest 2 / Pro / 3 / 3S",
+      "tag": "v0.14.0",
+      "headset_verified": false
+    }
+  ],
+  "mismatches": [],
+  "oversized": [],
+  "forbidden": [],
+  "committed": false,
+  "pushed": false,
+  "headset_verified": false
+}

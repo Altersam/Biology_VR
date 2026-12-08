@@ -1,0 +1,6 @@
+{
+  "utc": "2026-11-04T16:36:39.435981Z",
+  "result": "Succeeded",
+  "exit": 0,
+  "output": "{\r\n  \"passed\": true,\r\n  \"verified_copies\": 1220,\r\n  \"source_files\": 1218,\r\n  \"source_bytes\": 57621824,\r\n  \"mismatches\": [],\r\n  \"oversized\": [],\r\n  \"forbidden\": []\r\n}"
+}

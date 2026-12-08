@@ -1,0 +1,39 @@
+{
+  "version": "1.27",
+  "unity": "6000.1.9f1",
+  "art": "Laboratory prologue and six chapters in one artery. Chapter five begins with a violet-virus scan and antibody fitting, followed by three ranged waves and neutrophil cleanup.",
+  "updated_utc": "2026-12-08T13:43:59.902262+00:00",
+  "webgl_version": "0.10.0",
+  "android_release_version": "1.27",
+  "releases": [
+    {
+      "file": "BiologyVR2_Pico4_v1.27.apk",
+      "bytes": 88459730,
+      "sha256": "29906e3d27572359c418218d172ed7b7d4facd602aa6fd5f2f9d8b8560cfa613",
+      "version": "1.27",
+      "version_code": 29,
+      "tag": "v1.27",
+      "application_id": "com.biologyvr.biologyvr2",
+      "device": "PICO 4 / PICO 4 Enterprise",
+      "headset_verified": false
+    },
+    {
+      "file": "BiologyVR2_MetaQuest_v1.27.apk",
+      "bytes": 87575541,
+      "sha256": "1b2524de66b1f7a5837e28b768af2e959aaeb3a48f17d97e567adf2aa3e240aa",
+      "version": "1.27",
+      "version_code": 29,
+      "tag": "v1.27",
+      "application_id": "com.biologyvr.biologyvr2",
+      "device": "Meta Quest 2 / Pro / 3 / 3S",
+      "headset_verified": false
+    }
+  ],
+  "pico_release_version": "1.27",
+  "quest_release_version": "1.27",
+  "android_version_code": 29,
+  "product": "Biology VR",
+  "android_application_id": "com.biologyvr.biologyvr2",
+  "previous_android_application_id": "com.biologyvr.arteryjourney",
+  "headset_verified": false
+}

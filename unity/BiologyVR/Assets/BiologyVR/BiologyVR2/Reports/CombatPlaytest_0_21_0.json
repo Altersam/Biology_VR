@@ -1,0 +1,40 @@
+{
+  "version": "0.21.0",
+  "unity": "6000.1.9f1",
+  "tested_utc": "2026-12-08T06:39:32.952876+00:00",
+  "headset_verified": false,
+  "play_mode": {
+    "checks": [
+      "full chapter five ch5 beat 8 · Глава 5 пройдена · s=2209 · flow=1,06 · stars 2 · key 1,00 · alive 0 · spots 0 · infectedCells 0 · load 0,00 · t 37,3 · peak 38,3 · healthyHit 1 · keyMistakes 1 · digested 30 · greenShots 25 · violetCuts 5 · blaster off · shots 44 · hits 17 · ricochets 0 · specific False",
+      "purple reachable in first wave",
+      "both combat phases have swimmer, left phagocyte and right BioTool",
+      "combat secondary input calls signal and normal story flag mode is available",
+      "cut halves remain until allied engulfment",
+      "both colours digested; none stranded",
+      "scanner restored after combat",
+      "swim input moves the player during combat",
+      "passive contact leaves both targets live",
+      "right trigger defeats green only blaster on · shots 2 · hits 1 · ricochets 1 · specific False captured=False green=True violet=False",
+      "left swing input cuts purple",
+      "pause blocks gun and signal",
+      "chapter three completes after leaving chapter five"
+    ],
+    "errors": []
+  },
+  "android_emulator": [
+    {
+      "file": "BiologyVR2_MetaQuest_v0.21.0.apk",
+      "installed": true,
+      "activity_launched": true,
+      "xr_runtime_available": false,
+      "fatal_exception": false
+    },
+    {
+      "file": "BiologyVR2_Pico4_v0.21.0.apk",
+      "installed": true,
+      "activity_launched": true,
+      "xr_runtime_available": false,
+      "fatal_exception": false
+    }
+  ]
+}
