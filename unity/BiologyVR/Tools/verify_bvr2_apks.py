@@ -8,8 +8,8 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-EXPECTED_VERSION = "0.20.0"
-EXPECTED_CODE = 21
+EXPECTED_VERSION = "0.21.0"
+EXPECTED_CODE = 22
 
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = Path(r"C:\Program Files\Unity\Hub\Editor\6000.1.9f1\Editor\Data\PlaybackEngines\AndroidPlayer")
@@ -58,12 +58,14 @@ def one(entry):
     with zipfile.ZipFile(apk) as archive:
         bad = archive.testzip()
         names = archive.namelist()
+        metadata = archive.read("assets/bin/Data/Managed/Metadata/global-metadata.dat")
         native = [name for name in names if name.startswith("lib/") and name.endswith(".so")]
         pico = entry["headset"] == "Pico"
         binding = json.loads((REPORTS / "VoiceLiveBinding.json").read_text(encoding="utf-8-sig"))
         expected = {Path(line["file"]).stem for line in binding["lines"]}
         missing_clips = sorted(expected - recorded_clips(archive))
         checks = {
+            "chapter5_combat_in_player": all(marker in metadata for marker in (b"Split capsid", "сигнал лейкоцитам".encode("utf-8"))),
             "opens_as_zip": bad is None and apk.stat().st_size > 1_000_000,
             "application_id": "package: name='com.biologyvr.biologyvr2'" in badging,
             "app_name": "application-label:'Biology VR'" in badging,

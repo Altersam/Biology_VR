@@ -95,8 +95,12 @@ namespace BiologyVR.V2.Editor
                 case 1:
                     string b = "beat " + ch.Beat + " · " + ch.Step;
                     if (b != lastBeat) { lastBeat = b; log.Add($"{now - phaseAt:F1}s {b}"); }
-                    if (ch.Finished && ch is Bvr2Chapter5 battle && (battle.GreenWallHits == 0 || battle.VioletWallCuts == 0))
-                    { Finish(false, "surge ended without both wall interactions: " + battle.StatusLine); return; }
+                    if (ch is Bvr2Chapter5 && game.blaster.active &&
+                        (game.swimmer.frozen || !game.sync.LeftBladeOnly || !game.abilities.signalUnlocked ||
+                         game.scanner.gameObject.activeInHierarchy || !game.bioTool.gameObject.activeInHierarchy))
+                    { Finish(false, "combat controls or hand models unavailable: " + ch.StatusLine); return; }
+                    if (ch.Finished && ch is Bvr2Chapter5 battle && (battle.GreenShots == 0 || battle.VioletCuts == 0 || game.immune.AwaitingDigestion))
+                    { Finish(false, "surge ended without both virus types digested: " + battle.StatusLine); return; }
                     if (ch.Finished && ch is Bvr2Chapter6 homeostasis && homeostasis.Read != 6)
                     { Finish(false, "homeostasis ended without all six sensors: " + homeostasis.StatusLine); return; }
                     if (ch.Finished) { log.Add($"finished: stars {ch.Stars}, predictions {ch.CorrectPredictions}, knowledge {game.codex.FoundIn(chapterNo)}/{game.codex.CountIn(chapterNo)} · {ch.StatusLine}"); phase = 2; phaseAt = now; }

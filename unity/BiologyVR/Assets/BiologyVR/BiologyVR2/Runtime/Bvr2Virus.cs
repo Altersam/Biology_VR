@@ -9,7 +9,7 @@ namespace BiologyVR.V2
     /// </summary>
     public sealed class Bvr2Virus : MonoBehaviour
     {
-        public enum State { Free, Infecting, Engulfed, Dead }
+        public enum State { Free, Infecting, Engulfed, Dead, Disabled }
         public Renderer body;
         public Transform antibodies;          // children appear as the tag grows
         [Range(0, 1)] public float tag;
@@ -21,6 +21,9 @@ namespace BiologyVR.V2
         public State Current { get; private set; } = State.Free;
         public bool Tagged => tag >= 0.999f;
         public bool Alive => Current == State.Free || Current == State.Infecting;
+        public bool PlayerDefeated { get; private set; }
+        public bool Edible => Alive || Current == State.Disabled;
+        Transform halves;
         public float InfectProgress { get; private set; }
         public Bvr2Phagocyte Engulfer { get; private set; }
         public float TaggedAt { get; private set; } = -1;
@@ -30,28 +33,13 @@ namespace BiologyVR.V2
         bool escapeRoll; Vector3 wobble; MaterialPropertyBlock mpb; float spin; Transform absorbInto; Vector3 anchorPos; bool anchored; float neutralT, anchoredT;
         /// <summary>Debris: seconds before it is cleared on its own (0 = stays until eaten).</summary>
         public float fadeAfter;
-        // Final surge only. The exposed target and its infected wall cell are a single objective.
-        public Transform WallFocus { get; private set; }
-        public float TargetRadius => WallFocus && armored ? radius * 0.46f : radius;
-
-        public void ExposeAt(Transform focus)
-        {
-            WallFocus = focus;
-            anchored = true;
-            anchorPos = focus.position + focus.forward * 0.75f;
-            transform.position = anchorPos;
-            transform.localScale = Vector3.one * TargetRadius;
-        }
-
-        public void ApproachBlade(Vector3 destination, float step)
-        {
-            anchorPos = Vector3.MoveTowards(anchorPos, destination, step);
-        }
-
         public void Init(Bvr2Immune owner, float s0, float angle0, float r0, float seekSpeed, float infectSeconds)
         {
             immune = owner; vessel = owner.vessel; organism = owner.organism;
-            WallFocus = null; fadeAfter = 0f; anchoredT = 0f;
+            PlayerDefeated = false;
+            if (halves) halves.gameObject.SetActive(false);
+            if (body) body.enabled = true;
+            fadeAfter = 0f; anchoredT = 0f; pullHint = -1; wobble = Vector3.zero;
             s = s0; angle = angle0; r01 = r0; seek = seekSpeed; infectTime = infectSeconds;
             targetS = s0 + Random.Range(-4f, 8f); targetAngle = angle0 + Random.Range(-50f, 50f);
             tag = 0; TaggedAt = -1; InfectProgress = 0; Engulfer = null; knock = Vector3.zero; absorbInto = null; Current = State.Free; phase = Random.value * 10f; anchored = false; Neutralized = false; neutralT = 0;
@@ -96,10 +84,43 @@ namespace BiologyVR.V2
             immune.NotifyTagged(this);
         }
 
+        // A successful combat action leaves a recoverable target for an allied cell.
+        public void Defeat()
+        {
+            if (!Alive) return;
+            PlayerDefeated = true;
+            Current = State.Disabled;
+            tag = 1f;
+            TaggedAt = Time.time;
+            anchorPos = transform.position;
+            if (!armored && antibodies)
+                for (int i = 0; i < antibodies.childCount; i++) antibodies.GetChild(i).gameObject.SetActive(true);
+        }
+
+        public void ShowCut(Mesh a, Mesh b, Vector3 normal)
+        {
+            if (!halves)
+            {
+                halves = new GameObject("Split capsid").transform;
+                halves.SetParent(transform, false);
+                for (int i = 0; i < 2; i++)
+                {
+                    var half = new GameObject("Capsid half");
+                    half.transform.SetParent(halves, false);
+                    half.transform.localPosition = Vector3.up * (i == 0 ? 0.26f : -0.26f);
+                    half.AddComponent<MeshFilter>().sharedMesh = i == 0 ? a : b;
+                    half.AddComponent<MeshRenderer>().sharedMaterial = body.sharedMaterial;
+                }
+            }
+            halves.rotation = Quaternion.FromToRotation(Vector3.up, normal);
+            halves.gameObject.SetActive(true);
+            body.enabled = false;
+        }
+
         /// <summary>A phagocyte wraps around it. Tagged: quick and certain. Untagged: slow and it may escape.</summary>
         public void BeginEngulf(Bvr2Phagocyte p)
         {
-            if (!Alive || Engulfer) return;
+            if (!Edible || Engulfer) return;
             Engulfer = p; Current = State.Engulfed; engulfT = 0;
             engulfTime = Tagged ? 0.7f : debris ? 1.1f : 2.4f; escapeRoll = !Tagged && !debris && Random.value < 0.4f;
         }
@@ -126,6 +147,14 @@ namespace BiologyVR.V2
             transform.Rotate(new Vector3(0.3f, 1f, 0.15f), spin * dt, Space.Self);
             switch (Current)
             {
+                case State.Disabled:
+                    // Lift wall hits into the lumen so a leukocyte can reach them.
+                    phase += dt;
+                    var centre = vessel.Centre(s);
+                    if (Vector3.Distance(anchorPos, centre) > vessel.FreeRadius(s, angle) - 2f)
+                        anchorPos = Vector3.MoveTowards(anchorPos, centre, dt * 1.5f);
+                    transform.position = anchorPos + Vector3.up * (0.08f * Mathf.Sin(phase));
+                    break;
                 case State.Free when Neutralized:
                 {
                     // covered by antibodies: it drifts, clumps and is gone
@@ -182,7 +211,7 @@ namespace BiologyVR.V2
                         if (ka >= 1f) { absorbInto = null; Kill(true); }
                         break;
                     }
-                    if (!Engulfer) { Current = State.Free; break; }
+                    if (!Engulfer) { Current = PlayerDefeated ? State.Disabled : State.Free; break; }
                     engulfT += dt;
                     float k = Mathf.Clamp01(engulfT / engulfTime);
                     Vector3 c = Engulfer.transform.position;
@@ -217,7 +246,10 @@ namespace BiologyVR.V2
         {
             if (!Alive || anchored || debris || step <= 0f || !vessel) return;
             Vector3 np = Vector3.MoveTowards(transform.position, target, step);
-            float ns = vessel.Locate(np, ref pullHint, out var radial);
+            // The free-flight animation adds wobble after integration. Do not feed that
+            // visual offset back into vessel coordinates on every assisted frame.
+            Vector3 basePosition = immune.playerFightsViruses && Current == State.Free ? np - wobble : np;
+            float ns = vessel.Locate(basePosition, ref pullHint, out var radial);
             float R = Mathf.Max(vessel.Radius(ns), 0.01f);
             s = ns; targetS = ns; angle = vessel.AngleOf(ns, radial); targetAngle = angle;
             r01 = Mathf.Clamp(radial.magnitude / R, 0f, 0.95f);

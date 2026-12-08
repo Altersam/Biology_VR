@@ -22,7 +22,9 @@ namespace BiologyVR.V2
         public void Init(Bvr2Immune owner, Transform playerHead, Vector3 formationOffset)
         {
             immune = owner; vessel = owner.vessel; player = playerHead; formation = formationOffset;
-            Current = State.Follow; prey = null; Eaten = 0; gameObject.SetActive(true);
+            Current = State.Follow; prey = null; Eaten = 0;
+            locateHint = -1; vel = Vector3.zero; seekUntil = boostUntil = 0f;
+            gameObject.SetActive(true);
         }
 
         void Awake() { mpb = new MaterialPropertyBlock(); }
@@ -51,7 +53,7 @@ namespace BiologyVR.V2
                     var r = Vector3.Cross(Vector3.up, f);
                     goal = player.position + f * formation.z + r * formation.x + Vector3.up * formation.y;
                     // opportunistic: snap up viruses that come close (tagged ones from farther away)
-                    var v = immune.NearestVirus(transform.position, autoTagged, true, immune.autoEatDebris, true) ?? immune.NearestVirus(transform.position, autoUntagged, false, immune.autoEatDebris, true);
+                    var v = immune.NearestVirus(transform.position, immune.playerFightsViruses ? 95f : autoTagged, true, immune.autoEatDebris, true) ?? immune.NearestVirus(transform.position, autoUntagged, false, immune.autoEatDebris, true);
                     if (v) { prey = v; Current = State.Hunt; seekUntil = Time.time + 4f; }
                     break;
                 }
@@ -64,7 +66,7 @@ namespace BiologyVR.V2
                 }
                 case State.Hunt:
                 {
-                    if (!prey || !prey.Alive || prey.Engulfer) prey = immune.NearestVirus(transform.position, huntRadius, true, true, true) ?? immune.NearestVirus(transform.position, huntRadius * 0.6f, false, true, true);
+                    if (!prey || !prey.Edible || prey.Engulfer || (immune.playerFightsViruses && !prey.debris && !prey.PlayerDefeated)) prey = immune.NearestVirus(transform.position, huntRadius, true, true, true) ?? immune.NearestVirus(transform.position, huntRadius * 0.6f, false, true, true);
                     if (!prey) { if (Time.time > seekUntil) Current = State.Follow; goal = seekPoint; break; }
                     goal = prey.transform.position;
                     if ((transform.position - goal).sqrMagnitude < 1.6f * 1.6f) { prey.BeginEngulf(this); Current = State.Engulf; immune.audioDirector?.PlayAt("BVR2_Gulp", transform.position, 0.8f); }

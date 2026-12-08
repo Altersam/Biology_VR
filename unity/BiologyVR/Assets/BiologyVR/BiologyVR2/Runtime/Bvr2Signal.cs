@@ -20,7 +20,12 @@ namespace BiologyVR.V2
         void Update()
         {
             if (!active || !input || !rig || !rig.rightHand || !immune) return;
-            if (input.ToolDown && Time.time >= next) Send();
+            if (input.ToolDown && !Bvr2Pause.Active) TrySend();
+        }
+
+        public void TrySend()
+        {
+            if (Time.time >= next) Send();
         }
 
         public Vector3 Send(Vector3? direction = null)
@@ -32,7 +37,7 @@ namespace BiologyVR.V2
             Bvr2Virus best = null; float bestA = cone;
             foreach (var v in immune.viruses)
             {
-                if (!v.gameObject.activeSelf || !v.Alive) continue;
+                if (!v.gameObject.activeSelf || !v.Edible) continue;
                 Vector3 to = v.transform.position - origin; if (to.magnitude > range) continue;
                 float a = Vector3.Angle(dir, to); if (a < bestA) { bestA = a; best = v; }
             }

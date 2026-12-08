@@ -8,9 +8,8 @@ namespace BiologyVR.V2
     /// «Тир антител» (chapter 5, 09.11): the BioTool in the right hand becomes an antibody blaster. The trigger fires
     /// bolts of antibodies (hold = auto-fire); a bolt neutralises an ordinary virion on hit. Armoured "hedgehogs"
     /// shrug ordinary antibodies off — the bolt ricochets with a clang, but every ricochet helps the scanner read the
-    /// spikes (the key, <see cref="OnGlance"/>). After the key is found (<see cref="specific"/>) the bolts are gold
-    /// and take hedgehogs too. A laser sight and a soft aim assist keep it readable in VR; muzzle flash, recoil,
-    /// tracers, impact rings, haptics and sounds make each shot felt.
+    /// spikes (the key, <see cref="OnGlance"/>). A hit marks a green virion for an allied phagocyte.
+    /// The bolt, laser sight and soft aim assist support free swimming.
     /// </summary>
     public sealed class Bvr2Blaster : MonoBehaviour
     {
@@ -94,11 +93,10 @@ namespace BiologyVR.V2
             foreach (var v in immune.viruses)
             {
                 if (!v || !v.gameObject.activeSelf || !v.Alive || v.debris || v.Engulfer) continue;
-                if (v.Neutralized && !v.armored) continue;
-                if (autoplay && v.WallFocus && v.armored) continue;
+                if (v.Neutralized) continue;
+                if (autoplay && v.armored) continue;
                 Vector3 to = v.transform.position - origin; float d = to.magnitude; if (d > range || d < 0.3f) continue;
-                float a = Vector3.Angle(dir, to) - Mathf.Atan2(v.TargetRadius * 0.5f, d) * Mathf.Rad2Deg;
-                if (autoplay && v.WallFocus && !v.armored) return v;
+                float a = Vector3.Angle(dir, to) - Mathf.Atan2(v.radius * 0.5f, d) * Mathf.Rad2Deg;
                 if (a < bestA) { bestA = a; best = v; }
             }
             return best;
@@ -154,8 +152,8 @@ namespace BiologyVR.V2
                 Bvr2Virus hit = null; float best = float.MaxValue;
                 foreach (var v in immune.viruses)
                 {
-                    if (!v || !v.gameObject.activeSelf || !v.Alive || v.debris || v.Engulfer) continue;
-                    float r = v.TargetRadius * 0.55f + 0.06f;
+                    if (!v || !v.gameObject.activeSelf || !v.Alive || v.debris || v.Neutralized || v.Engulfer) continue;
+                    float r = v.radius * 0.55f + 0.06f;
                     float d = DistanceToSegment(v.transform.position, p0, p1);
                     if (d < r) { float along = Vector3.Distance(p0, v.transform.position); if (along < best) { best = along; hit = v; } }
                 }
@@ -168,13 +166,13 @@ namespace BiologyVR.V2
         void Impact(Bolt b, Bvr2Virus v)
         {
             Vector3 p = v.transform.position;
-            if (v.armored && !specific)
+            if (v.armored)
             {
                 // ordinary antibodies slide off the armour: a ricochet (that teaches the scanner the spikes)
                 Ricochets++;
                 Vector3 n = (b.t.position - p).normalized; if (n.sqrMagnitude < 0.5f) n = -b.v.normalized;
                 b.v = Vector3.Reflect(b.v, n) * 0.6f + UnityEngine.Random.insideUnitSphere * 4f; b.bounced = true; b.life = Mathf.Min(b.life, 0.35f);
-                b.t.position = p + n * (v.TargetRadius * 0.6f + 0.08f);
+                b.t.position = p + n * (v.radius * 0.6f + 0.08f);
                 fx?.Burst(b.t.position, new Color(1f, 0.85f, 0.4f), 12, 2.8f, 0.03f, 0.3f, n * 2f);
                 audioDirector?.Play("BVR2_Clang", 0.65f, UnityEngine.Random.Range(1.05f, 1.25f));
                 OnGlance?.Invoke(v); // (not immune.Glance: that one is the antibody spray's, with its own line)
@@ -183,8 +181,7 @@ namespace BiologyVR.V2
             Hits++;
             b.life = 0; if (b.trail) b.trail.emitting = false; b.t.gameObject.SetActive(false);
             Color col = specific ? SpecificColor : BoltColor;
-            if (specific || v.armored) v.Neutralize();
-            v.Kill(true);
+            v.Defeat();
             fx?.Burst(p, col, 20, 2.6f, 0.05f, 0.45f);
             fx?.Shock(p, (rig.head.transform.position - p).normalized, col, 0.05f, 0.7f, 0.28f);
             audioDirector?.Play("BVR2_Pop", 0.8f, UnityEngine.Random.Range(0.9f, 1.15f));

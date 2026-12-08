@@ -28,6 +28,9 @@ namespace BiologyVR.V2
         float wallMarginBefore = -1f;
         [Tooltip("Chapter 5: the player becomes a T-killer — faster, kills infected cells (the chapter handles the weapons), does not eat virions.")]
         public bool tKiller;
+        public bool LeftBladeOnly { get; private set; }
+        public Transform LeftCell => hands[0]?.blob;
+        readonly List<GameObject> hiddenTools = new List<GameObject>();
         public bool Active { get; private set; }
         public bool Endless { get; private set; }
         public float TimeLeft { get; private set; }
@@ -94,12 +97,16 @@ namespace BiologyVR.V2
         }
 
         /// <summary>Starts the synchronisation; seconds ≤ 0 = until <see cref="End"/> (the chapter decides).</summary>
-        public void Begin(float seconds)
+        public void Begin(float seconds, bool leftBladeOnly = false)
         {
+            if (Active) End();
+            LeftBladeOnly = leftBladeOnly;
             if (hands[0] == null) { hands[0] = MakeHand(rig.leftHand, true); hands[1] = MakeHand(rig.rightHand, false); }
             Active = true; Endless = seconds <= 0; TimeLeft = Endless ? 0 : seconds; Eaten = 0; Slashes = 0; Combo = 0; BestCombo = 0; Bounces = 0; lastEat = -10f; bounced.Clear();
-            if (!tKiller) foreach (var g in hideWhileSynced) if (g) g.SetActive(false);
-            foreach (var h in hands) { h.blob.gameObject.SetActive(!tKiller); h.fill = 0; h.digest = 0; h.hasPrev = false; if (h.trail) { h.trail.Clear(); h.trail.emitting = false; } }
+            if (!tKiller) foreach (var g in hideWhileSynced)
+                if (g && g.activeSelf && (!LeftBladeOnly || g.transform.IsChildOf(rig.leftHand)))
+                { hiddenTools.Add(g); g.SetActive(false); }
+            foreach (var h in hands) { h.blob.gameObject.SetActive(!tKiller && (h.left || !LeftBladeOnly)); h.fill = 0; h.digest = 0; h.hasPrev = false; if (h.trail) { h.trail.Clear(); h.trail.emitting = false; } }
             if (swimmer) { maxSwimBefore = swimmer.maxSwim; swimmer.maxSwim *= tKiller ? 1.5f : 0.95f; wallMarginBefore = swimmer.wallMargin; swimmer.wallMargin = Mathf.Min(swimmer.wallMargin, wallMarginSynced); }
             rig.Fade(Color.white, 0.9f, 50f); rig.FadeTo(Color.white, 0f, 1.2f);
             audioDirector?.Play("BVR2_Sync", 1f);
@@ -109,7 +116,8 @@ namespace BiologyVR.V2
         {
             if (!Active) return;
             Active = false; TimeLeft = 0; Endless = false;
-            foreach (var g in hideWhileSynced) if (g) g.SetActive(true);
+            foreach (var g in hiddenTools) if (g) g.SetActive(true);
+            hiddenTools.Clear(); LeftBladeOnly = false;
             foreach (var h in hands) if (h != null) { if (h.trail) { h.trail.emitting = false; h.trail.Clear(); } h.blob.gameObject.SetActive(false); }
             if (swimmer && maxSwimBefore > 0) swimmer.maxSwim = maxSwimBefore;
             if (swimmer && wallMarginBefore > 0) { swimmer.wallMargin = wallMarginBefore; wallMarginBefore = -1f; }
@@ -120,7 +128,7 @@ namespace BiologyVR.V2
         /// <summary>Tests / autopilot: engulf this virion as if a hand swung through it.</summary>
         public bool ForceEat(Bvr2Virus v, bool slash = true)
         {
-            if (!Active || tKiller || hands[1] == null || !v || !v.Alive || v.Engulfer) return false;
+            if (!Active || tKiller || LeftBladeOnly || hands[1] == null || !v || !v.Alive || v.Engulfer) return false;
             if (v.armored && !v.Neutralized) { Bounce(v, hands[1]); return false; }
             Eat(v, hands[1], slash); return true;
         }
@@ -156,7 +164,7 @@ namespace BiologyVR.V2
                     g.SetKeys(new[] { new GradientColorKey(c, 0), new GradientColorKey(c, 1) }, g.alphaKeys); h.trail.colorGradient = g;
                 }
             }
-            if (!tKiller) { Assist(dt); Engulf(); }
+            if (!tKiller && !LeftBladeOnly) { Assist(dt); Engulf(); }
             foreach (var h in hands) { h.prev = h.blob.position; h.hasPrev = true; }
             if (Combo > 0 && Time.time - lastEat > comboWindow) Combo = 0;
             if (!Endless && TimeLeft <= 0) End();
