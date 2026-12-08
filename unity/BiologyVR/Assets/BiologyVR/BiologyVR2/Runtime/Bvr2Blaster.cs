@@ -1,16 +1,12 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace BiologyVR.V2
 {
-    /// <summary>
-    /// «Тир антител» (chapter 5, 09.11): the BioTool in the right hand becomes an antibody blaster. The trigger fires
-    /// bolts of antibodies (hold = auto-fire); a bolt neutralises an ordinary virion on hit. Armoured "hedgehogs"
-    /// shrug ordinary antibodies off — the bolt ricochets with a clang, but every ricochet helps the scanner read the
-    /// spikes (the key, <see cref="OnGlance"/>). A hit marks a green virion for an allied phagocyte.
-    /// The bolt, laser sight and soft aim assist support free swimming.
-    /// </summary>
+    /// <summary>Chapter five. The scanner emits signal pulses and the BioTool fires antibodies.
+    /// Both triggers can be held independently while swimming.</summary>
     public sealed class Bvr2Blaster : MonoBehaviour
     {
         public Bvr2Rig rig; public Bvr2Input input; public Bvr2Immune immune; public Bvr2Fx fx; public Bvr2Audio audioDirector;
@@ -18,122 +14,265 @@ namespace BiologyVR.V2
         public Mesh boltMesh, quadMesh; public Material glowMaterial, trailMaterial;
         public float boltSpeed = 32f, boltLife = 1.1f, fireInterval = 0.17f, assistCone = 6f, assistTurn = 160f, range = 40f;
         public bool active, specific, autoplay;
-        public int Shots { get; private set; }
+        public int LeftShots { get; private set; }
+        public int RightShots { get; private set; }
+        public int Shots => LeftShots + RightShots;
         public int Hits { get; private set; }
-        public int Ricochets { get; private set; }
+        public int ArmorHits { get; private set; }
+        public const int WallHitsRequired = Bvr2WallCell.RequiredWallHits;
+        public int WallHits { get; private set; }
+        public Bvr2WallCell WallTarget { get; private set; }
         public event Action<Bvr2Virus> OnHit, OnGlance;
+        public event Action<Bvr2WallCell, int> OnWallHit;
         public static readonly Color BoltColor = new Color(0.5f, 0.95f, 1f), SpecificColor = new Color(1f, 0.82f, 0.3f);
+        static readonly Color SignalColor = new Color(0.43f, 1f, 0.72f), ArmorColor = new Color(0.84f, 0.46f, 1f);
 
-        sealed class Bolt { public Transform t; public Renderer r; public TrailRenderer trail; public Vector3 v; public float life; public Bvr2Virus target; public bool bounced; }
+        sealed class Emitter
+        {
+            public bool left, waitForRelease;
+            public Transform hand, muzzle, toolModel;
+            public Vector3 rest;
+            public LineRenderer sight;
+            public Renderer dot;
+            public float cooldown, recoil;
+        }
+
+        sealed class Bolt
+        {
+            public Transform t;
+            public Renderer body;
+            public TrailRenderer trail;
+            public Emitter emitter;
+            public Vector3 velocity;
+            public float life;
+            public Bvr2Virus target;
+            public uint spawnNumber;
+            public bool aimedAtCell;
+        }
+
+        Emitter left, right;
+        Transform root;
+        Collider[] wallColliders = Array.Empty<Collider>();
         readonly List<Bolt> bolts = new List<Bolt>();
-        Transform root, flash, dotT; Renderer flashR, dotR; LineRenderer sight; MaterialPropertyBlock mpb;
-        float cool, flashT, recoil; Vector3 modelRest; bool restSaved;
-
-        void Awake() { mpb = new MaterialPropertyBlock(); }
+        MaterialPropertyBlock block;
+        Gradient signalTrail, antibodyTrail, specificTrail;
 
         public void SetActive(bool on)
         {
             if (on == active) return;
-            active = on; Build();
+            if (on && !root) Build();
+            active = on;
+            if (on)
+            {
+                LeftShots = RightShots = Hits = ArmorHits = WallHits = 0;
+                ArmTriggers();
+            }
+            else
+            {
+                SetWallTarget(null);
+                ClearBolts();
+                ResetEmitter(left); ResetEmitter(right);
+            }
             root.gameObject.SetActive(on);
-            if (!on) foreach (var b in bolts) { b.life = 0; b.t.gameObject.SetActive(false); }
-            if (on) { Shots = Hits = Ricochets = 0; }
+        }
+
+        public void SetWallTarget(Bvr2WallCell cell)
+        {
+            if (WallTarget == cell) return;
+            // Shots fired at a wave or another cell cannot carry over into a scan or a new objective.
+            ClearBolts();
+            WallTarget = cell;
+            wallColliders = cell ? cell.GetComponentsInChildren<Collider>() : Array.Empty<Collider>();
+            if (cell)
+            {
+                WallHits = cell.WallHits;
+                if (active) ArmTriggers();
+            }
         }
 
         void Build()
         {
-            if (root) return;
-            root = new GameObject("Blaster FX").transform; root.SetParent(transform, false);
-            flash = new GameObject("Muzzle Flash").transform; flash.SetParent(root, false);
-            flash.gameObject.AddComponent<MeshFilter>().sharedMesh = quadMesh; flashR = flash.gameObject.AddComponent<MeshRenderer>(); flashR.sharedMaterial = glowMaterial; flashR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            dotT = new GameObject("Sight Dot").transform; dotT.SetParent(root, false);
-            dotT.gameObject.AddComponent<MeshFilter>().sharedMesh = boltMesh; dotR = dotT.gameObject.AddComponent<MeshRenderer>(); dotR.sharedMaterial = glowMaterial; dotR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var sg = new GameObject("Laser Sight"); sg.transform.SetParent(root, false);
-            sight = sg.AddComponent<LineRenderer>(); sight.sharedMaterial = glowMaterial; sight.widthMultiplier = 0.0035f; sight.positionCount = 2; sight.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            root.gameObject.SetActive(false);
+            root = new GameObject("Combat projectiles").transform;
+            // The component is on the right controller. Projectiles must remain in world space
+            // when the player swims, turns, or pulls that controller back.
+            root.SetParent(immune.transform, false);
+            var scanner = Bvr2Game.Instance.scanner;
+            block = new MaterialPropertyBlock();
+            signalTrail = TrailGradient(SignalColor); antibodyTrail = TrailGradient(BoltColor); specificTrail = TrailGradient(SpecificColor);
+            left = MakeEmitter(true, rig.leftHand, scanner.tip, scanner.transform);
+            right = MakeEmitter(false, rig.rightHand, tip, model);
+        }
+
+        Emitter MakeEmitter(bool isLeft, Transform hand, Transform muzzle, Transform toolModel)
+        {
+            var reticle = new GameObject(isLeft ? "Signal sight" : "Antibody sight");
+            reticle.transform.SetParent(root, false);
+            var line = reticle.AddComponent<LineRenderer>();
+            line.sharedMaterial = glowMaterial; line.positionCount = 2; line.useWorldSpace = true;
+            line.startWidth = 0.0028f; line.endWidth = 0.005f; line.shadowCastingMode = ShadowCastingMode.Off;
+            var dot = new GameObject("Sight dot");
+            dot.transform.SetParent(root, false);
+            dot.AddComponent<MeshFilter>().sharedMesh = boltMesh;
+            var r = dot.AddComponent<MeshRenderer>(); r.sharedMaterial = glowMaterial; r.shadowCastingMode = ShadowCastingMode.Off;
+            return new Emitter { left = isLeft, hand = hand, muzzle = muzzle, toolModel = toolModel,
+                rest = toolModel ? toolModel.localPosition : Vector3.zero, sight = line, dot = r };
+        }
+
+        static Gradient TrailGradient(Color color)
+        {
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(color, 0.4f), new GradientColorKey(color, 1f) },
+                new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+            return g;
+        }
+
+        static void ResetEmitter(Emitter emitter)
+        {
+            if (emitter.toolModel) emitter.toolModel.localPosition = emitter.rest;
+            emitter.cooldown = emitter.recoil = 0f;
         }
 
         void Update()
         {
-            if (!active || !rig || !rig.rightHand) return;
-            float dt = Time.deltaTime; if (Bvr2Pause.Active) return;
-            var hand = rig.rightHand; Vector3 origin = tip ? tip.position : hand.position + hand.forward * 0.15f, dir = hand.forward;
-            Color col = specific ? SpecificColor : BoltColor;
-            // aim: the virion closest to the sight line (soft assist)
-            Bvr2Virus aim = Pick(origin, dir, autoplay ? 180f : assistCone);
-            if (autoplay && aim) dir = (aim.transform.position - origin).normalized; // tests: the autopilot turns the gun
-            Vector3 end = aim ? aim.transform.position : origin + dir * 12f;
-            sight.SetPosition(0, origin); sight.SetPosition(1, end);
-            mpb.Clear(); mpb.SetColor("_Color", col * (aim ? 1.3f : 0.45f)); sight.SetPropertyBlock(mpb);
-            dotT.position = end; dotT.localScale = Vector3.one * (aim ? 0.045f + 0.012f * Mathf.Sin(Time.time * 18f) : 0.02f);
-            mpb.Clear(); mpb.SetColor("_Color", col * (aim ? 2.2f : 0.8f)); dotR.SetPropertyBlock(mpb);
-            // fire
-            cool -= dt;
-            bool trigger = input && input.Tool;
-            if (autoplay) trigger = aim != null;
-            if (trigger && cool <= 0f) { Fire(origin, dir, aim, col); cool = fireInterval; }
-            // muzzle flash and recoil
-            flashT = Mathf.Max(0, flashT - dt * 14f);
-            flash.position = origin + dir * 0.03f; flash.rotation = Quaternion.LookRotation(rig.head.transform.position - flash.position) * Quaternion.Euler(0, 0, Time.frameCount * 37f);
-            flash.localScale = Vector3.one * (0.01f + 0.07f * flashT); // quad is 2×2
-            mpb.Clear(); mpb.SetColor("_Color", Color.Lerp(col, Color.white, 0.6f) * 3f * flashT); flashR.SetPropertyBlock(mpb);
-            flash.gameObject.SetActive(flashT > 0.01f);
-            if (model)
+            if (!active || Bvr2Pause.Active) return;
+            var game = Bvr2Game.Instance;
+            if (input.Captured || game.KnowledgeBusy || (game.question && game.question.Showing))
             {
-                if (!restSaved) { modelRest = model.localPosition; restSaved = true; }
-                recoil = Mathf.MoveTowards(recoil, 0f, dt * 0.6f);
-                model.localPosition = modelRest - Vector3.forward * recoil;
+                ClearBolts();
+                left.waitForRelease = right.waitForRelease = true;
+                left.sight.enabled = right.sight.enabled = left.dot.enabled = right.dot.enabled = false;
+                return;
             }
+            float dt = Time.deltaTime;
+            UpdateEmitter(left, input.Scan, dt);
+            UpdateEmitter(right, input.Tool, dt);
             UpdateBolts(dt);
         }
 
-        Bvr2Virus Pick(Vector3 origin, Vector3 dir, float cone)
+        void ArmTriggers()
         {
-            Bvr2Virus best = null; float bestA = cone;
+            // Menus mask gameplay input after reading the raw triggers. A held confirm or
+            // scan must not become the first shot of the next phase.
+            bool maskedHold = input.UiTriggerHeld && (input.Captured || (!input.Scan && !input.Tool));
+            left.waitForRelease = input.Scan || maskedHold;
+            right.waitForRelease = input.Tool || maskedHold;
+        }
+
+        void UpdateEmitter(Emitter emitter, bool held, float dt)
+        {
+            Vector3 origin = emitter.muzzle ? emitter.muzzle.position : emitter.hand.position + emitter.hand.forward * 0.1f;
+            // Desktop hands flank a single screen reticle. Select its target using the camera,
+            // then send each projectile from its own actual muzzle. VR uses each controller ray.
+            var aimFrom = rig.IsXR ? emitter.hand : rig.head.transform;
+            Vector3 from = rig.IsXR ? origin : aimFrom.position;
+            Vector3 direction = aimFrom.forward;
+            float cone = autoplay ? 180f : assistCone;
+            Bvr2Virus virus = WallTarget ? null : PickVirus(from, direction, cone);
+            bool wallAim = WallTarget && WallTarget.CanShootMarkedTarget && InCone(from, direction, WallTarget.MarkedAimPoint, cone, 1f);
+            bool locked = virus || wallAim;
+            Vector3 end = wallAim ? WallTarget.MarkedAimPoint : virus ? virus.transform.position : from + direction * 12f;
+            direction = (end - origin).normalized;
+            Color color = emitter.left ? SignalColor : specific ? SpecificColor : BoltColor;
+            emitter.sight.enabled = emitter.dot.enabled = true;
+            emitter.sight.SetPosition(0, origin); emitter.sight.SetPosition(1, end);
+            Tint(emitter.sight, color * (locked ? 0.75f : 0.25f));
+            emitter.dot.transform.position = end;
+            emitter.dot.transform.localScale = Vector3.one * (locked ? 0.045f : 0.018f);
+            Tint(emitter.dot, color * (locked ? 2f : 0.7f));
+            emitter.cooldown -= dt;
+            if (!held) emitter.waitForRelease = false;
+            if ((autoplay ? locked : held && !emitter.waitForRelease) && emitter.cooldown <= 0f)
+            {
+                Fire(emitter, origin, direction, virus, wallAim, color);
+                emitter.cooldown = fireInterval;
+            }
+            if (emitter.toolModel)
+            {
+                emitter.recoil = Mathf.MoveTowards(emitter.recoil, 0f, dt * 0.38f);
+                emitter.toolModel.localPosition = emitter.rest - Vector3.forward * emitter.recoil;
+            }
+        }
+
+        bool InCone(Vector3 from, Vector3 dir, Vector3 at, float cone, float radius)
+        {
+            Vector3 to = at - from;
+            float distance = to.magnitude;
+            return distance <= range && Vector3.Angle(dir, to) <= cone + Mathf.Atan2(radius, distance) * Mathf.Rad2Deg;
+        }
+
+        Bvr2Virus PickVirus(Vector3 from, Vector3 dir, float cone)
+        {
+            Bvr2Virus best = null; float score = float.MaxValue;
             foreach (var v in immune.viruses)
             {
-                if (!v || !v.gameObject.activeSelf || !v.Alive || v.debris || v.Engulfer) continue;
-                if (v.Neutralized) continue;
-                if (autoplay && v.armored) continue;
-                Vector3 to = v.transform.position - origin; float d = to.magnitude; if (d > range || d < 0.3f) continue;
-                float a = Vector3.Angle(dir, to) - Mathf.Atan2(v.radius * 0.5f, d) * Mathf.Rad2Deg;
-                if (a < bestA) { bestA = a; best = v; }
+                if (!v || !v.CanShoot) continue;
+                Vector3 to = v.transform.position - from;
+                float distance = to.magnitude;
+                if (distance > range) continue;
+                float angle = Mathf.Max(0f, Vector3.Angle(dir, to) - Mathf.Atan2(v.radius, distance) * Mathf.Rad2Deg);
+                if (angle > cone) continue;
+                float cost = angle + distance * 0.015f;
+                if (cost < score) { best = v; score = cost; }
             }
             return best;
         }
 
-        void Fire(Vector3 origin, Vector3 dir, Bvr2Virus aim, Color col)
+        void Tint(Renderer renderer, Color color)
         {
-            Shots++;
+            block.Clear(); block.SetColor("_Color", color); renderer.SetPropertyBlock(block);
+        }
+
+        void Fire(Emitter emitter, Vector3 origin, Vector3 dir, Bvr2Virus aim, bool wallAim, Color color)
+        {
+            if (emitter.left) LeftShots++; else RightShots++;
             var b = GetBolt();
-            b.t.position = origin; b.v = dir * boltSpeed; b.life = boltLife; b.target = aim; b.bounced = false;
-            b.t.rotation = Quaternion.LookRotation(dir);
-            mpb.Clear(); mpb.SetColor("_Color", col * 2.2f); b.r.SetPropertyBlock(mpb);
+            b.emitter = emitter; b.target = aim; b.spawnNumber = aim ? aim.SpawnNumber : 0; b.aimedAtCell = wallAim;
+            b.velocity = dir * boltSpeed; b.life = boltLife;
+            b.t.SetPositionAndRotation(origin, Quaternion.LookRotation(dir));
+            b.t.localScale = emitter.left ? new Vector3(0.035f, 0.035f, 0.105f) : new Vector3(0.026f, 0.026f, 0.15f);
+            Tint(b.body, color * 2.4f);
+            b.t.gameObject.SetActive(true);
             if (b.trail)
             {
-                var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(col, 0), new GradientColorKey(col, 1) }, new[] { new GradientAlphaKey(0.9f, 0), new GradientAlphaKey(0, 1) });
-                b.trail.colorGradient = g; b.trail.Clear(); b.trail.emitting = true;
+                b.trail.colorGradient = emitter.left ? signalTrail : specific ? specificTrail : antibodyTrail;
+                b.trail.Clear(); b.trail.emitting = true;
             }
-            b.t.gameObject.SetActive(true);
-            flashT = 1f; recoil = 0.035f;
-            fx?.Burst(origin + dir * 0.05f, col, 6, 1.4f, 0.025f, 0.18f, dir * 3f);
-            audioDirector?.Play("BVR2_Shot", 0.6f, UnityEngine.Random.Range(0.93f, 1.07f) * (specific ? 0.9f : 1f));
-            Bvr2Haptics.Pulse(false, 0.35f, 0.04f);
+            emitter.recoil = 0.024f;
+            Vector3 muzzle = origin + dir * 0.07f;
+            fx?.Burst(muzzle, color, 5, 0.72f, 0.021f, 0.11f, dir * 1.8f);
+            fx?.Shock(muzzle, dir, color, 0.025f, emitter.left ? 0.11f : 0.082f, 0.12f);
+            audioDirector?.CombatShot(emitter.left);
+            Bvr2Haptics.Pulse(emitter.left, 0.19f, 0.025f);
         }
 
         Bolt GetBolt()
         {
-            foreach (var x in bolts) if (x.life <= 0) return x;
-            var go = new GameObject("Antibody Bolt"); go.transform.SetParent(root, false);
-            go.AddComponent<MeshFilter>().sharedMesh = boltMesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = glowMaterial; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            go.transform.localScale = new Vector3(0.02f, 0.02f, 0.11f); // unit-radius sphere → a 4 cm × 22 cm bolt
-            TrailRenderer tr = null;
+            foreach (var b in bolts) if (b.life <= 0) return b;
+            var go = new GameObject("Combat pulse"); go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = boltMesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = glowMaterial; r.shadowCastingMode = ShadowCastingMode.Off;
+            TrailRenderer trail = null;
             if (trailMaterial)
             {
-                tr = go.AddComponent<TrailRenderer>(); tr.sharedMaterial = trailMaterial; tr.time = 0.12f; tr.minVertexDistance = 0.05f; tr.widthMultiplier = 0.045f;
-                tr.widthCurve = AnimationCurve.EaseInOut(0, 1, 1, 0); tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                trail = go.AddComponent<TrailRenderer>(); trail.sharedMaterial = trailMaterial;
+                trail.time = 0.11f; trail.minVertexDistance = 0.04f; trail.widthMultiplier = 0.048f;
+                trail.widthCurve = AnimationCurve.EaseInOut(0f, 1f, 1f, 0f);
+                trail.shadowCastingMode = ShadowCastingMode.Off;
             }
-            var b = new Bolt { t = go.transform, r = r, trail = tr }; bolts.Add(b); return b;
+            var bolt = new Bolt { t = go.transform, body = r, trail = trail }; bolts.Add(bolt);
+            return bolt;
+        }
+
+        void ClearBolts()
+        {
+            foreach (var bolt in bolts) if (bolt.life > 0) Retire(bolt);
+        }
+
+        static void Retire(Bolt bolt)
+        {
+            bolt.life = 0;
+            if (bolt.trail) { bolt.trail.emitting = false; bolt.trail.Clear(); }
+            bolt.t.gameObject.SetActive(false);
         }
 
         void UpdateBolts(float dt)
@@ -141,62 +280,109 @@ namespace BiologyVR.V2
             foreach (var b in bolts)
             {
                 if (b.life <= 0) continue;
-                b.life -= dt;
-                // soft homing toward the aimed virion
-                if (b.target && b.target.Alive && !b.bounced)
+                float step = Mathf.Min(b.life, dt);
+                Vector3 p = b.t.position;
+                bool tracking = b.target && b.target.SpawnNumber == b.spawnNumber && b.target.CanShoot;
+                bool wallAim = b.aimedAtCell && WallTarget && WallTarget.CanShootMarkedTarget;
+                if (tracking || wallAim)
                 {
-                    Vector3 want = (b.target.transform.position - b.t.position).normalized * boltSpeed;
-                    b.v = Vector3.RotateTowards(b.v, want, assistTurn * Mathf.Deg2Rad * dt, 0f);
+                    Vector3 dest = wallAim ? WallTarget.MarkedAimPoint : b.target.transform.position;
+                    b.velocity = Vector3.RotateTowards(b.velocity, (dest - p).normalized * boltSpeed, assistTurn * Mathf.Deg2Rad * step, 0f);
                 }
-                Vector3 p0 = b.t.position, p1 = p0 + b.v * dt;
-                Bvr2Virus hit = null; float best = float.MaxValue;
-                foreach (var v in immune.viruses)
+                Vector3 end = p + b.velocity * step;
+                if (WallTarget)
                 {
-                    if (!v || !v.gameObject.activeSelf || !v.Alive || v.debris || v.Neutralized || v.Engulfer) continue;
-                    float r = v.radius * 0.55f + 0.06f;
-                    float d = DistanceToSegment(v.transform.position, p0, p1);
-                    if (d < r) { float along = Vector3.Distance(p0, v.transform.position); if (along < best) { best = along; hit = v; } }
+                    if (HitWall(p, end, out var impact))
+                    {
+                        Retire(b);
+                        var cell = WallTarget;
+                        if (cell.HitMarkedTarget())
+                        {
+                            WallHits = cell.WallHits;
+                            ImpactFx(b, impact, ArmorColor, WallHits == WallHitsRequired);
+                            OnWallHit?.Invoke(cell, WallHits);
+                        }
+                        continue;
+                    }
                 }
-                if (hit) { Impact(b, hit); continue; }
-                b.t.position = p1; if (b.v.sqrMagnitude > 1e-4f) b.t.rotation = Quaternion.LookRotation(b.v);
-                if (b.life <= 0) { if (b.trail) b.trail.emitting = false; b.t.gameObject.SetActive(false); }
+                else
+                {
+                    Bvr2Virus closest = null; float first = float.MaxValue;
+                    foreach (var v in immune.viruses)
+                    {
+                        if (!v || !v.CanShoot) continue;
+                        if (SegmentHit(p, end, v.transform.position, v.radius + 0.04f, out float fraction) && fraction < first)
+                        { first = fraction; closest = v; }
+                    }
+                    if (closest)
+                    {
+                        Retire(b);
+                        closest.TakeShot();
+                        if (closest.PlayerDefeated) Hits++; else ArmorHits++;
+                        Color color = closest.armored ? ArmorColor : Bvr2Style.Good;
+                        ImpactFx(b, closest.PlayerDefeated ? closest.transform.position : Vector3.Lerp(p, end, first), color, closest.PlayerDefeated);
+                        if (closest.PlayerDefeated) OnHit?.Invoke(closest); else OnGlance?.Invoke(closest);
+                        continue;
+                    }
+                }
+                b.life -= step;
+                if (b.life <= 0f) Retire(b);
+                else b.t.SetPositionAndRotation(end, Quaternion.LookRotation(b.velocity));
             }
         }
 
-        void Impact(Bolt b, Bvr2Virus v)
+        bool HitWall(Vector3 from, Vector3 to, out Vector3 impact)
         {
-            Vector3 p = v.transform.position;
-            if (v.armored)
+            impact = default;
+            if (!WallTarget.CanShootMarkedTarget) return false;
+            Vector3 ab = to - from; float length = ab.magnitude;
+            if (length < 0.0001f) return false;
+            var ray = new Ray(from, ab / length);
+            float nearest = float.MaxValue;
+            foreach (var collider in wallColliders)
             {
-                // ordinary antibodies slide off the armour: a ricochet (that teaches the scanner the spikes)
-                Ricochets++;
-                Vector3 n = (b.t.position - p).normalized; if (n.sqrMagnitude < 0.5f) n = -b.v.normalized;
-                b.v = Vector3.Reflect(b.v, n) * 0.6f + UnityEngine.Random.insideUnitSphere * 4f; b.bounced = true; b.life = Mathf.Min(b.life, 0.35f);
-                b.t.position = p + n * (v.radius * 0.6f + 0.08f);
-                fx?.Burst(b.t.position, new Color(1f, 0.85f, 0.4f), 12, 2.8f, 0.03f, 0.3f, n * 2f);
-                audioDirector?.Play("BVR2_Clang", 0.65f, UnityEngine.Random.Range(1.05f, 1.25f));
-                OnGlance?.Invoke(v); // (not immune.Glance: that one is the antibody spray's, with its own line)
-                return;
+                if (collider && collider.enabled && collider.gameObject.activeInHierarchy &&
+                    collider.Raycast(ray, out var hit, length) && hit.distance < nearest) nearest = hit.distance;
             }
-            Hits++;
-            b.life = 0; if (b.trail) b.trail.emitting = false; b.t.gameObject.SetActive(false);
-            Color col = specific ? SpecificColor : BoltColor;
-            v.Defeat();
-            fx?.Burst(p, col, 20, 2.6f, 0.05f, 0.45f);
-            fx?.Shock(p, (rig.head.transform.position - p).normalized, col, 0.05f, 0.7f, 0.28f);
-            audioDirector?.Play("BVR2_Pop", 0.8f, UnityEngine.Random.Range(0.9f, 1.15f));
-            Bvr2Haptics.Pulse(false, 0.5f, 0.05f);
-            OnHit?.Invoke(v);
+            // The raised T-shaped endings also accept hits just above the main cell collider.
+            if (SegmentHit(from, to, WallTarget.MarkedAimPoint, 0.5f, out float t)) nearest = Mathf.Min(nearest, t * length);
+            if (nearest == float.MaxValue) return false;
+            impact = ray.GetPoint(nearest); return true;
+        }
+
+        void ImpactFx(Bolt bolt, Vector3 point, Color color, bool destroyed)
+        {
+            Vector3 outward = -bolt.velocity.normalized;
+            fx?.Burst(point, color, destroyed ? 21 : 8, destroyed ? 2.1f : 1.1f, destroyed ? 0.067f : 0.04f, destroyed ? 0.38f : 0.19f);
+            fx?.Shock(point, outward, color, 0.08f, destroyed ? 0.95f : 0.46f, destroyed ? 0.31f : 0.18f);
+            if (destroyed) fx?.Burst(point, Color.white, 7, 0.9f, 0.045f, 0.21f);
+            audioDirector?.CombatImpact(point, destroyed);
+            Bvr2Haptics.Pulse(bolt.emitter.left, destroyed ? 0.37f : 0.21f, 0.04f);
+        }
+
+        // First intersection on a swept segment, expressed as a fraction of that segment.
+        static bool SegmentHit(Vector3 a, Vector3 b, Vector3 center, float radius, out float fraction)
+        {
+            fraction = 0;
+            Vector3 offset = a - center;
+            float c = offset.sqrMagnitude - radius * radius;
+            if (c <= 0f) return true;
+            Vector3 ab = b - a;
+            float len2 = ab.sqrMagnitude, dot = Vector3.Dot(offset, ab);
+            if (dot >= 0f || len2 < 1e-8f) return false;
+            float discriminant = dot * dot - len2 * c;
+            if (discriminant < 0f) return false;
+            fraction = (-dot - Mathf.Sqrt(discriminant)) / len2;
+            return fraction <= 1f;
         }
 
         internal static float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
         {
-            Vector3 ab = b - a; float l = ab.sqrMagnitude;
-            if (l < 1e-8f) return Vector3.Distance(p, a);
-            float k = Mathf.Clamp01(Vector3.Dot(p - a, ab) / l);
-            return Vector3.Distance(p, a + ab * k);
+            Vector3 ab = b - a;
+            return ab.sqrMagnitude < 1e-8f ? Vector3.Distance(p, a) :
+                Vector3.Distance(p, a + ab * Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude));
         }
 
-        public string StatusLine => $"blaster {(active ? "on" : "off")} · shots {Shots} · hits {Hits} · ricochets {Ricochets} · specific {specific}";
+        public string StatusLine => $"blaster {(active ? "on" : "off")} · left {LeftShots} · right {RightShots} · defeated {Hits} · armor hits {ArmorHits} · wall {WallHits}/{WallHitsRequired}";
     }
 }

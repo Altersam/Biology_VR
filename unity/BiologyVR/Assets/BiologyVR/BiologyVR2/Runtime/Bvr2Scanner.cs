@@ -39,6 +39,7 @@ namespace BiologyVR.V2
 
         readonly HashSet<string> allowed = new HashSet<string>();
         const float PlasmaDistance = 3.5f;
+        public bool InspectionOnly { get; private set; }
         public bool FreeSwim { get; private set; }
         float cooldownUntil;
         int cellIndex = -1; Bvr2Scannable thing; MaterialPropertyBlock mpb;
@@ -53,8 +54,15 @@ namespace BiologyVR.V2
             allowed.Clear();
             allowed.UnionWith(ids);
             objectiveRange = reach;
-            FreeSwim = false;
+            FreeSwim = false; InspectionOnly = false;
             cooldownUntil = 0f;
+        }
+
+        // Reinspect one known specimen as a story action without replaying its codex lecture.
+        public void BeginInspection(float reach, string id)
+        {
+            BeginObjective(reach, id);
+            InspectionOnly = true;
         }
 
         public bool NeedsScan(string id) => allowed.Contains(id);
@@ -233,7 +241,11 @@ namespace BiologyVR.V2
             if (audioDirector) audioDirector.ScanLevel = 0;
             if (cone) cone.enabled = false;
             if (ring) ring.fillAmount = 0;
-            if (screenText) screenText.text = locked ? "" : "СКАНЕР";
+            if (screenText)
+            {
+                var game = Bvr2Game.Instance;
+                screenText.text = game && game.blaster && game.blaster.active ? "СИГНАЛ" : locked ? "" : "СКАНЕР";
+            }
         }
 
         void Visuals(Vector3 origin, Vector3 dir)

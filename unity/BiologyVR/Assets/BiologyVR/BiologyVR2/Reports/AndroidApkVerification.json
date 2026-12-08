@@ -1,18 +1,19 @@
 {
-  "utc": "2026-12-08T06:37:51.410921+00:00",
-  "version": "0.21.0",
-  "version_code": 22,
+  "utc": "2026-12-08T08:03:48.115707+00:00",
+  "version": "0.22.0",
+  "version_code": 23,
   "application_id": "com.biologyvr.biologyvr2",
   "passed": true,
   "apks": [
     {
-      "file": "BiologyVR2_Pico4_v0.21.0.apk",
-      "bytes": 82147937,
-      "sha256": "9e588d58f484d7f1bb3f3dba2ced231fc391700460f4878c9cba53caa7863b89",
-      "path": "Builds/BiologyVR2/BiologyVR2_Pico4_v0.21.0.apk",
+      "file": "BiologyVR2_Pico4_v0.22.0.apk",
+      "bytes": 82345091,
+      "sha256": "378bb8094f6745e8be460cec1a5a93a56b2097a0c83cb36e4c6853ae09ddd966",
+      "path": "Builds/BiologyVR2/BiologyVR2_Pico4_v0.22.0.apk",
       "headset": "Pico",
       "checks": {
         "chapter5_combat_in_player": true,
+        "combat_sounds_and_marked_cell": true,
         "opens_as_zip": true,
         "application_id": true,
         "app_name": true,
@@ -31,7 +32,7 @@
         "pico_vr_manifest": true
       },
       "passed": true,
-      "recorded_clips": 216,
+      "recorded_clips": 220,
       "missing_clips": [],
       "native": [
         "lib/arm64-v8a/libCameraRenderingPlugin.so",
@@ -54,13 +55,14 @@
       "signature_head": "Verifies\nVerified using v1 scheme (JAR signing): false\nVerified using v2 scheme (APK Signature Scheme v2): true\nVerified using v3 scheme (APK Signature Scheme v3): false\nVerified using v3.1 scheme (APK Signature Scheme v3.1): false\nVerified using v4 scheme (APK Signature Scheme v4): false\nVerified for SourceStamp: false\nNumber of signers: 1\n"
     },
     {
-      "file": "BiologyVR2_MetaQuest_v0.21.0.apk",
-      "bytes": 81263718,
-      "sha256": "822fc032bb33176fc72ba04aca97a54fc09366d7f244809d2fc91b9f027b259a",
-      "path": "Builds/BiologyVR2/BiologyVR2_MetaQuest_v0.21.0.apk",
+      "file": "BiologyVR2_MetaQuest_v0.22.0.apk",
+      "bytes": 81460868,
+      "sha256": "5dba7ea13b98ee11dc9780d51c3768e6c9ee19db723ecc8bc4026f13346c2288",
+      "path": "Builds/BiologyVR2/BiologyVR2_MetaQuest_v0.22.0.apk",
       "headset": "Quest",
       "checks": {
         "chapter5_combat_in_player": true,
+        "combat_sounds_and_marked_cell": true,
         "opens_as_zip": true,
         "application_id": true,
         "app_name": true,
@@ -80,7 +82,7 @@
         "no_pico_plugins": true
       },
       "passed": true,
-      "recorded_clips": 216,
+      "recorded_clips": 220,
       "missing_clips": [],
       "native": [
         "lib/arm64-v8a/libUnityARFoundationAndroidXR.so",

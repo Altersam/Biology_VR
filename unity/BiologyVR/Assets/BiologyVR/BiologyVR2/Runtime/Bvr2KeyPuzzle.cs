@@ -20,6 +20,7 @@ namespace BiologyVR.V2
         public int Mistakes { get; private set; }
         public bool Done => Locks >= needed;
         public bool Showing { get; private set; }
+        public bool InputReady { get; set; }
 
         class Spike { public Transform root, tip; public Renderer tipR; public int shape; public bool locked; public Vector3 dir; }
         readonly List<Spike> spikes = new List<Spike>();
@@ -31,7 +32,7 @@ namespace BiologyVR.V2
         public void Show(Transform parent, Vector3 position, Quaternion rotation)
         {
             Hide();
-            Showing = true; Locks = 0; Mistakes = 0;
+            Showing = true; InputReady = true; Locks = 0; Mistakes = 0;
             root = new GameObject("Key Puzzle").transform; root.SetParent(parent, true);
             root.position = position; root.rotation = rotation;
             virion = new GameObject("Virion").transform; virion.SetParent(root, false); virion.localPosition = new Vector3(-0.12f, 0, 0);
@@ -113,7 +114,7 @@ namespace BiologyVR.V2
         {
             if (!Showing || !root) return;
             float dt = Time.unscaledDeltaTime;
-            Vector2 m = input ? input.Move : Vector2.zero;
+            Vector2 m = InputReady && input ? input.Move : Vector2.zero;
             if (m.sqrMagnitude > 0.01f)
             {
                 virion.Rotate(root.up, -m.x * turnSpeed * dt, Space.World);
@@ -131,12 +132,13 @@ namespace BiologyVR.V2
             Glow(guideR, Color.Lerp(gc, flashColor, flash));
             guide.localScale = Vector3.one * 0.045f * (1f + 0.15f * flash);
             antibody.localPosition = new Vector3(0.3f + 0.02f * Mathf.Sin(Time.unscaledTime * 2f), 0, 0);
-            if (input && (input.ToolDown || input.ScanDown)) TryDock();
+            if (InputReady && input && (input.ToolDown || input.ScanDown)) TryDock();
         }
 
         /// <summary>Dock the antibody on the aligned spike (also used by tests).</summary>
         public bool TryDock()
         {
+            if (!Showing || !InputReady || Done || Bvr2Pause.Active) return false;
             var al = Aligned(out _);
             if (al == null) { flash = 0.6f; flashColor = new Color(0.5f, 0.8f, 1f); audioDirector?.Play("UI_Hover", 0.6f, 0.8f); return false; }
             if (al.shape != KeyShape)

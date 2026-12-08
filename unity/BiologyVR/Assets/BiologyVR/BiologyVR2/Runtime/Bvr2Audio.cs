@@ -28,6 +28,7 @@ namespace BiologyVR.V2
         void Awake()
         {
             foreach (var c in clips) if (c) byName[c.name] = c;
+            foreach (var c in Resources.LoadAll<AudioClip>("Chapter5Audio/Effects")) byName[c.name] = c;
             heart = Make("Heart", false); flow = Make("Flow", true); thrust = Make("Thrust", true); ambience = Make("Ambience", true); scan = Make("Scan", true); field = Make("Field", true);
             musicA = Make("Music A", true); musicB = Make("Music B", true);
             for (int i = 0; i < 10; i++) pool.Add(Make("SFX " + i, false));
@@ -92,8 +93,37 @@ namespace BiologyVR.V2
         {
             if (!byName.TryGetValue(clipName, out var clip) || !clip) return;
             foreach (var s in pool)
-                if (!s.isPlaying) { s.pitch = pitch; s.PlayOneShot(clip, volume * master); return; }
+                if (!s.isPlaying) { s.spatialBlend = 0f; s.panStereo = 0f; s.pitch = pitch; s.PlayOneShot(clip, volume * master); return; }
             pool[0].PlayOneShot(clip, volume * master);
+        }
+
+        public void CombatShot(bool left)
+        {
+            PlayCombat(left ? "BVR2_SignalPulse" : "BVR2_AntibodyPulse", left ? 0.39f : 0.48f, left ? -0.18f : 0.18f, null);
+        }
+
+        public void CombatImpact(Vector3 point, bool destroyed)
+        {
+            PlayCombat(destroyed ? "BVR2_CapsidBurst" : "BVR2_ArmourHit", destroyed ? 0.66f : 0.53f, 0f, point);
+        }
+
+        void PlayCombat(string clipName, float gain, float pan, Vector3? point)
+        {
+            if (Bvr2Pause.Active || !byName.TryGetValue(clipName, out var clip)) return;
+            var game = Bvr2Game.Instance;
+            if (game && game.professor && game.professor.Voiced) gain *= 0.42f;
+            // Leave the non-spatial overflow channel free for dialogue cues and UI.
+            for (int i = 1; i < pool.Count; i++)
+            {
+                var source = pool[i];
+                if (source.isPlaying) continue;
+                source.panStereo = pan;
+                source.spatialBlend = point.HasValue ? 0.65f : 0f;
+                if (point.HasValue) { source.transform.position = point.Value; source.minDistance = 3.5f; }
+                source.pitch = Random.Range(0.96f, 1.04f);
+                source.PlayOneShot(clip, gain * master);
+                return;
+            }
         }
 
         public void PlayAt(string clipName, Vector3 position, float volume = 1f)

@@ -1,10 +1,10 @@
 {
-  "lookup": "Subtitle text -> Bvr2VoiceBank.Find. Clip path: voice_manifest.json file stem + .mp3 via Bvr2VoiceImport.ClipPath.",
+  "lookup": "Subtitle -> Bvr2VoiceBank.Find. Voice manifest file or the recorded .mp3 / .wav with the same stem.",
   "manifest": "Assets/BiologyVR/BiologyVR2/Audio/Voice/voice_manifest.json",
   "clips": "Assets/BiologyVR/BiologyVR2/Audio/Voice/",
   "bank": "Assets/BiologyVR/BiologyVR2/Generated/Voice/ProfessorVoice.asset",
   "table": "Реплики_профессора_BiologyVR/Реплики_профессора_BiologyVR.xlsx",
-  "count": 216,
+  "count": 220,
   "copied": 216,
   "already_present": 0,
   "missing": [],
@@ -1736,6 +1736,97 @@
       "text": "Все шесть показателей в норме. Это гомеостаз — постоянство внутренней среды. Не застывшее, а живое равновесие.",
       "file": "VO_Codex_038_68b475ba.mp3",
       "seconds": 14.481
+    },
+    {
+      "n": 217,
+      "chapter": "Глава 5 «Очаг»",
+      "episode": "Оборона очага",
+      "text": "В левой руке — сканер. Новый режим — Сигнал. В правой — BioTool. Теперь он стреляет антителами.",
+      "file": "VO_Chapter5_027_f5f443fe.wav",
+      "seconds": 8.94,
+      "source_segments": [
+        {
+          "clip": "VO_Prelude_003_c505460b.mp3",
+          "from": 0.17,
+          "to": 1.81
+        },
+        {
+          "clip": "VO_Chapter2_010_2c2f5588.mp3",
+          "from": 0.2,
+          "to": 1.22
+        },
+        {
+          "clip": "VO_Chapter3_020_9181110a.mp3",
+          "from": 2.22,
+          "to": 2.96
+        },
+        {
+          "clip": "VO_Prelude_003_c505460b.mp3",
+          "from": 7.86,
+          "to": 10.32
+        },
+        {
+          "clip": "VO_Chapter5_005_5c4b971d.mp3",
+          "from": 6.82,
+          "to": 9.24
+        }
+      ]
+    },
+    {
+      "n": 218,
+      "chapter": "Глава 5 «Очаг»",
+      "episode": "Оборона очага",
+      "text": "Ёжик! Держи курок.",
+      "file": "VO_Chapter5_028_9f0fd61a.wav",
+      "seconds": 2.27,
+      "source_segments": [
+        {
+          "clip": "VO_Chapter5_001_4225cf3b.mp3",
+          "from": 0.28,
+          "to": 1.11
+        },
+        {
+          "clip": "VO_Chapter1_015_a717049f.mp3",
+          "from": 0.32,
+          "to": 1.58
+        }
+      ]
+    },
+    {
+      "n": 219,
+      "chapter": "Глава 5 «Очаг»",
+      "episode": "Оборона очага",
+      "text": "Заражённые клетки выставили флажки. Отсканируй раздутую клетку.",
+      "file": "VO_Chapter5_029_5e45f8fa.wav",
+      "seconds": 5.24,
+      "source_segments": [
+        {
+          "clip": "VO_Chapter5_011_52048853.mp3",
+          "from": 0.15,
+          "to": 3.01
+        },
+        {
+          "clip": "VO_Chapter5_004_3aeba7ba.mp3",
+          "from": 0.4,
+          "to": 2.6
+        }
+      ]
+    },
+    {
+      "n": 220,
+      "chapter": "Глава 5 «Очаг»",
+      "episode": "Оборона очага",
+      "text": "Целься и жми курок!",
+      "file": "VO_Chapter5_030_91954723.wav",
+      "seconds": 1.87,
+      "source_segments": [
+        {
+          "clip": "VO_Chapter5_005_5c4b971d.mp3",
+          "from": 9.8,
+          "to": 11.67
+        }
+      ]
     }
-  ]
+  ],
+  "edited_recordings": 4
 }

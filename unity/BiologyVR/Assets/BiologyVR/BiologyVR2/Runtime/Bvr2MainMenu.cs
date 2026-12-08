@@ -24,7 +24,7 @@ namespace BiologyVR.V2
         public Transform stage; public Transform stand; public Transform panelSpot;
         public Transform[] spinners; public float[] spinSpeeds;
         public Material laserMaterial;
-        public const string Version = "0.21.0";
+        public const string Version = "0.22.0";
 
         public enum Page { None, Title, Main, Chapters, Settings, About, ConfirmExit, ConfirmReset, Pause }
         public Page Current { get; private set; } = Page.None;

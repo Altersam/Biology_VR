@@ -66,8 +66,13 @@ namespace BiologyVR.V2
                 }
                 case State.Hunt:
                 {
-                    if (!prey || !prey.Edible || prey.Engulfer || (immune.playerFightsViruses && !prey.debris && !prey.PlayerDefeated)) prey = immune.NearestVirus(transform.position, huntRadius, true, true, true) ?? immune.NearestVirus(transform.position, huntRadius * 0.6f, false, true, true);
-                    if (!prey) { if (Time.time > seekUntil) Current = State.Follow; goal = seekPoint; break; }
+                    if (!prey || !prey.Edible || prey.Engulfer || (immune.playerFightsViruses && !prey.debris && !prey.PlayerDefeated)) prey = immune.NearestVirus(transform.position, immune.playerFightsViruses ? 95f : huntRadius, true, true, true) ?? immune.NearestVirus(transform.position, huntRadius * 0.6f, false, true, true);
+                    if (!prey)
+                    {
+                        if (immune.playerFightsViruses || Time.time > seekUntil) Current = State.Follow;
+                        else goal = seekPoint;
+                        break;
+                    }
                     goal = prey.transform.position;
                     if ((transform.position - goal).sqrMagnitude < 1.6f * 1.6f) { prey.BeginEngulf(this); Current = State.Engulf; immune.audioDirector?.PlayAt("BVR2_Gulp", transform.position, 0.8f); }
                     break;

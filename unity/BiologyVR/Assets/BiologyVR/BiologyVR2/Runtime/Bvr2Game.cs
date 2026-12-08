@@ -65,7 +65,7 @@ namespace BiologyVR.V2
             var e = codex.Get(id);
             if (e == null) return;
             bool discovered = first && codex.Discover(id);
-            if (discovered || !scanner.FreeSwim)
+            if (discovered || (!scanner.FreeSwim && !scanner.InspectionOnly))
             {
                 // the diorama itself announces the new knowledge; a toast would cover it
                 if (!(autoDiorama && diorama)) hud?.Toast(discovered ? "+ ЗНАНИЕ · " + e.title.ToUpperInvariant() : e.title, Bvr2Style.Knowledge, 2.6f);

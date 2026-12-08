@@ -8,8 +8,8 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-EXPECTED_VERSION = "0.21.0"
-EXPECTED_CODE = 22
+EXPECTED_VERSION = "0.22.0"
+EXPECTED_CODE = 23
 
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = Path(r"C:\Program Files\Unity\Hub\Editor\6000.1.9f1\Editor\Data\PlaybackEngines\AndroidPlayer")
@@ -31,20 +31,25 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def recorded_clips(archive):
-    # Unity splits serialized scene assets into numbered 1 MiB chunks on Android.
+COMBAT_RESOURCES = {b"BVR2_AntibodyPulse", b"BVR2_SignalPulse", b"BVR2_ArmourHit", b"BVR2_CapsidBurst", b"Bvr2MarkedEndothelium", b"T_Receptor_"}
+
+
+def packaged_content(archive):
+    # Scene assets may be split into 1 MiB chunks. Resources also ship in GUID-named files.
     chunks = []
     for name in archive.namelist():
-        match = re.fullmatch(r"(assets/bin/Data/[^/]+\.assets)(?:\.split(\d+))?", name)
+        match = re.fullmatch(r"(assets/bin/Data/(?:[^/]+\.assets|[a-f0-9]{32}))(?:\.split(\d+))?", name)
         if match:
             chunks.append((match[1], int(match[2] or 0), name))
     names = set()
+    resources = set()
     previous, tail = "", b""
     for asset, _, name in sorted(chunks):
         data = (tail if asset == previous else b"") + archive.read(name)
         names.update(m.decode("ascii") for m in re.findall(rb"VO_[A-Za-z0-9_]+?_[a-f0-9]{8}", data))
+        resources.update(marker for marker in COMBAT_RESOURCES if marker in data)
         previous, tail = asset, data[-128:]
-    return names
+    return names, resources
 
 
 def one(entry):
@@ -63,9 +68,11 @@ def one(entry):
         pico = entry["headset"] == "Pico"
         binding = json.loads((REPORTS / "VoiceLiveBinding.json").read_text(encoding="utf-8-sig"))
         expected = {Path(line["file"]).stem for line in binding["lines"]}
-        missing_clips = sorted(expected - recorded_clips(archive))
+        shipped_clips, resources = packaged_content(archive)
+        missing_clips = sorted(expected - shipped_clips)
         checks = {
-            "chapter5_combat_in_player": all(marker in metadata for marker in (b"Split capsid", "сигнал лейкоцитам".encode("utf-8"))),
+            "chapter5_combat_in_player": all(marker in metadata for marker in (b"Combat projectiles", b"Bvr2MarkedEndothelium")),
+            "combat_sounds_and_marked_cell": resources == COMBAT_RESOURCES,
             "opens_as_zip": bad is None and apk.stat().st_size > 1_000_000,
             "application_id": "package: name='com.biologyvr.biologyvr2'" in badging,
             "app_name": "application-label:'Biology VR'" in badging,

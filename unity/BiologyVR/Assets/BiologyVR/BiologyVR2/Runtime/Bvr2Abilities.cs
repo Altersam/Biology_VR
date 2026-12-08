@@ -40,19 +40,18 @@ namespace BiologyVR.V2
         {
             var blaster = Bvr2Game.Instance ? Bvr2Game.Instance.blaster : null;
             bool shooting = blaster && blaster.active;
-            if (shooting && signalUnlocked && signal && input && input.AbilityDown && !Bvr2Pause.Active) signal.TrySend();
             if (!shooting && input && input.AbilityDown && (impulseUnlocked || signalUnlocked || factorUnlocked))
             {
                 var m = Current;
                 for (int i = 0; i < 4; i++) { m = (Mode)(((int)m + 1) % 4); if (Unlocked(m)) break; }
                 SetMode(m);
             }
-            if (attract) attract.suspended = Current != Mode.Attract;
-            if (impulse) impulse.active = Current == Mode.Impulse && impulseUnlocked;
+            if (attract) attract.suspended = shooting || Current != Mode.Attract;
+            if (impulse) impulse.active = !shooting && Current == Mode.Impulse && impulseUnlocked;
             if (signal) signal.active = !shooting && Current == Mode.Signal && signalUnlocked;
-            if (factor) factor.active = Current == Mode.Factor && factorUnlocked;
+            if (factor) factor.active = !shooting && Current == Mode.Factor && factorUnlocked;
             Color color = shooting ? (blaster.specific ? Bvr2Blaster.SpecificColor : Bvr2Blaster.BoltColor) : ColorOf(Current);
-            if (screenText) { screenText.text = shooting ? "АНТИТЕЛА\n" + (input.IsXR ? "B" : "Q") + " · СИГНАЛ" : Name(Current); screenText.color = color; }
+            if (screenText) { screenText.text = shooting ? "АНТИТЕЛА" : Name(Current); screenText.color = color; }
             if (tint != null && tint.Length > 0)
             {
                 mpb.SetColor("_Color", color);

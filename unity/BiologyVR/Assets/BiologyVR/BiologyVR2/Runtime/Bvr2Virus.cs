@@ -15,13 +15,18 @@ namespace BiologyVR.V2
         [Range(0, 1)] public float tag;
         public float radius = 0.45f;
         [Tooltip("Cell debris (chapter 4): sits in place, never infects; phagocytes clear it.")] public bool debris;
-        [Tooltip("Armoured \"hedgehog\" (chapter 5): ordinary antibodies slide off; only specific ones work.")] public bool armored;
+        [Tooltip("Armoured hedgehog: takes three shots during the chapter five waves.")] public bool armored;
         /// <summary>Covered by specific antibodies: harmless, about to be cleared.</summary>
         public bool Neutralized { get; private set; }
         public State Current { get; private set; } = State.Free;
         public bool Tagged => tag >= 0.999f;
         public bool Alive => Current == State.Free || Current == State.Infecting;
         public bool PlayerDefeated { get; private set; }
+        public bool CanShoot => isActiveAndEnabled && Alive && !debris && !Neutralized && !Engulfer;
+        public int HitsRemaining => PlayerDefeated ? 0 : (armored ? 3 : 1) - shotHits;
+        public uint SpawnNumber { get; private set; }
+        int shotHits;
+        float hitFlash;
         public bool Edible => Alive || Current == State.Disabled;
         Transform halves;
         public float InfectProgress { get; private set; }
@@ -36,7 +41,7 @@ namespace BiologyVR.V2
         public void Init(Bvr2Immune owner, float s0, float angle0, float r0, float seekSpeed, float infectSeconds)
         {
             immune = owner; vessel = owner.vessel; organism = owner.organism;
-            PlayerDefeated = false;
+            PlayerDefeated = false; shotHits = 0; hitFlash = 0f; SpawnNumber++;
             if (halves) halves.gameObject.SetActive(false);
             if (body) body.enabled = true;
             fadeAfter = 0f; anchoredT = 0f; pullHint = -1; wobble = Vector3.zero;
@@ -84,6 +89,20 @@ namespace BiologyVR.V2
             immune.NotifyTagged(this);
         }
 
+        /// <summary>A bolt damages the shell exactly once. The last hit leaves the virion for the neutrophils.</summary>
+        public void TakeShot()
+        {
+            if (!CanShoot) return;
+            shotHits++;
+            hitFlash = 1f;
+            if (HitsRemaining == 0) { Defeat(); return; }
+            if (antibodies)
+            {
+                int marks = Mathf.CeilToInt(antibodies.childCount * shotHits / 3f);
+                for (int i = 0; i < marks; i++) antibodies.GetChild(i).gameObject.SetActive(true);
+            }
+        }
+
         // A successful combat action leaves a recoverable target for an allied cell.
         public void Defeat()
         {
@@ -93,7 +112,8 @@ namespace BiologyVR.V2
             tag = 1f;
             TaggedAt = Time.time;
             anchorPos = transform.position;
-            if (!armored && antibodies)
+            transform.localScale = Vector3.one * radius * 0.72f;
+            if (antibodies)
                 for (int i = 0; i < antibodies.childCount; i++) antibodies.GetChild(i).gameObject.SetActive(true);
         }
 
@@ -186,10 +206,14 @@ namespace BiologyVR.V2
                     if (immune.sMax > immune.sMin) { s = Mathf.Clamp(s, immune.sMin, immune.sMax); targetS = Mathf.Clamp(targetS, immune.sMin, immune.sMax); }
                     phase += dt;
                     wobble = new Vector3(Mathf.Sin(phase * 1.7f), Mathf.Sin(phase * 1.3f + 1f), Mathf.Sin(phase * 2.1f + 2f)) * 0.15f;
-                    float rr = Mathf.Min(R * r01, vessel.FreeRadius(s, angle) - radius * 0.6f);
+                    float wall = vessel.FreeRadius(s, angle);
+                    // Staged waves remain in the lumen until cleared. Keep enough room for a
+                    // phagocyte to engulf the disabled shell even near a plaque.
+                    bool combat = immune.playerFightsViruses && !debris;
+                    float rr = Mathf.Min(R * r01, Mathf.Max(0f, wall - (combat ? 1.8f : radius * 0.6f)));
                     knock = Vector3.Lerp(knock, Vector3.zero, 1f - Mathf.Exp(-dt * 2.5f));
                     transform.position = vessel.PointAt(s, rr, angle) + wobble + knock;
-                    if (rr >= vessel.FreeRadius(s, angle) - radius * 0.65f) { Current = State.Infecting; InfectProgress = 0; immune.NotifyLanded(this); }
+                    if (!combat && rr >= wall - radius * 0.65f) { Current = State.Infecting; InfectProgress = 0; immune.NotifyLanded(this); }
                     break;
                 }
                 case State.Infecting:
@@ -216,7 +240,7 @@ namespace BiologyVR.V2
                     float k = Mathf.Clamp01(engulfT / engulfTime);
                     Vector3 c = Engulfer.transform.position;
                     transform.position = Vector3.Lerp(transform.position, c + Random.insideUnitSphere * 0.08f * (1f - k), dt * 6f);
-                    transform.localScale = Vector3.one * radius * Mathf.Lerp(1f, 0.25f, k);
+                    transform.localScale = Vector3.one * radius * Mathf.Lerp(PlayerDefeated ? 0.72f : 1f, 0.25f, k);
                     if (escapeRoll && k > 0.75f)
                     {
                         // an unmarked virus slips out of the phagocyte
@@ -232,8 +256,9 @@ namespace BiologyVR.V2
             if (body)
             {
                 body.GetPropertyBlock(mpb);
+                hitFlash = Mathf.Max(0, hitFlash - dt * 5f);
                 float hl = Tagged ? 0.55f + 0.25f * Mathf.Sin(Time.time * 6f) : tag * 0.4f;
-                mpb.SetVector("_Inst", new Vector4(0.4f, hl, Current == State.Infecting ? InfectProgress : 0f, phase));
+                mpb.SetVector("_Inst", new Vector4(0.4f, Mathf.Max(hitFlash, hl), Current == State.Infecting ? InfectProgress : 0f, phase));
                 body.SetPropertyBlock(mpb);
             }
         }
