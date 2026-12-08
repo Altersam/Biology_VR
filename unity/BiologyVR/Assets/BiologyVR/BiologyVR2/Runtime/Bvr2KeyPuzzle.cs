@@ -4,10 +4,8 @@ using UnityEngine;
 namespace BiologyVR.V2
 {
     /// <summary>
-    /// "Ключ" (chapter 5): a big hologram of the armoured virion in slow motion. Its spikes end in different
-    /// tips (epitopes); the antibody beside it has a paratope of one shape. Rotate the virion (stick / WASD)
-    /// until a spike with the matching tip points at the antibody, then dock it (trigger). A wrong tip bounces
-    /// off. Three matches give the scanner the exact key → specific antibodies.
+    /// Rotate the virion and dock a Y on each matching spike. The ring at the foot of a
+    /// matching spike echoes the antibody's paratope. The docking tips start bare.
     /// </summary>
     public sealed class Bvr2KeyPuzzle : MonoBehaviour
     {
@@ -22,10 +20,11 @@ namespace BiologyVR.V2
         public bool Showing { get; private set; }
         public bool InputReady { get; set; }
 
-        class Spike { public Transform root, tip; public Renderer tipR; public int shape; public bool locked; public Vector3 dir; }
+        class Spike { public Transform root; public Renderer needle; public bool matches, locked; }
         readonly List<Spike> spikes = new List<Spike>();
         Transform root, virion, antibody, guide; Renderer guideR; MaterialPropertyBlock mpb; float flash; Color flashColor;
-        const int KeyShape = 0; // ring tip = the epitope this antibody fits
+        const float SpikeTip = 0.175f;
+        static readonly Vector3 BindingArm = new Vector3(0.32f, 0.95f, 0); // outer end of the right arm in Antibody.mesh
 
         void Awake() { mpb = new MaterialPropertyBlock(); }
 
@@ -37,24 +36,23 @@ namespace BiologyVR.V2
             root.position = position; root.rotation = rotation;
             virion = new GameObject("Virion").transform; virion.SetParent(root, false); virion.localPosition = new Vector3(-0.12f, 0, 0);
             Part("Capsid", capsidMesh, holoMaterial, virion, Vector3.zero, Vector3.one * 0.1f);
-            // 14 spikes, 3 tip shapes; exactly `needed` of them carry the key epitope, spread around the virion
-            var dirs = Bvr2Meshes.IcoSphere(1, 0, 1, 1, "tmp").vertices;
-            for (int i = 0; i < dirs.Length && spikes.Count < 14; i += 3)
+            // Space sites around a sphere. Each alignment cone contains at most one shaft at the default count.
+            int sites = Mathf.Max(12, needed * 4);
+            for (int i = 0; i < sites; i++)
             {
-                var d = dirs[i].normalized;
-                int shape = spikes.Count % 3 == 0 ? 1 : spikes.Count % 3 == 1 ? 2 : 1;
-                spikes.Add(MakeSpike(d, shape));
+                float y = 1f - 2f * (i + 0.5f) / sites;
+                float radius = Mathf.Sqrt(1f - y * y);
+                float turn = i * 2.39996323f; // golden angle
+                var direction = new Vector3(radius * Mathf.Cos(turn), y, radius * Mathf.Sin(turn));
+                spikes.Add(MakeSpike(direction, i % 4 == 0 && i / 4 < needed));
             }
-            // the key spikes: far apart, so each match needs a new turn
-            Vector3[] keyDirs = { new Vector3(0, 0.3f, -1f).normalized, new Vector3(-0.8f, -0.5f, 0.4f).normalized, new Vector3(0.3f, 0.95f, 0.5f).normalized };
-            for (int i = 0; i < needed && i < keyDirs.Length; i++) spikes.Add(MakeSpike(keyDirs[i], KeyShape));
             // antibody on the right, paratope (its arm tips) shows the key shape
             antibody = new GameObject("Antibody").transform; antibody.SetParent(root, false);
             antibody.localPosition = new Vector3(0.3f, 0, 0); antibody.localRotation = Quaternion.Euler(0, 0, 90f);
             Part("Y", antibodyMesh, antibodyMaterial, antibody, Vector3.zero, Vector3.one * 0.13f);
             for (int a = -1; a <= 1; a += 2)
             {
-                var t = Part("Paratope", ringMesh, glowMaterial, antibody, new Vector3(a * 0.045f, 0.075f, 0), Vector3.one * 0.026f);
+                var t = Part("Paratope", ringMesh, glowMaterial, antibody, new Vector3(a * BindingArm.x, BindingArm.y, 0) * 0.13f, Vector3.one * 0.014f);
                 t.transform.localRotation = Quaternion.Euler(90, 0, 0);
                 Glow(t.GetComponent<Renderer>(), new Color(1f, 0.85f, 0.4f));
             }
@@ -65,21 +63,22 @@ namespace BiologyVR.V2
             fx?.Shock(root.position, -root.forward, new Color(1f, 0.85f, 0.4f), 0.05f, 0.7f, 0.5f);
         }
 
-        Spike MakeSpike(Vector3 d, int shape)
+        Spike MakeSpike(Vector3 direction, bool matches)
         {
-            var sroot = new GameObject("Spike").transform; sroot.SetParent(virion, false);
-            sroot.localRotation = Quaternion.FromToRotation(Vector3.up, d);
-            Part("Stalk", stalkMesh, holoMaterial, sroot, new Vector3(0, 0.11f, 0), new Vector3(0.008f, 0.04f, 0.008f));
-            GameObject tip;
-            if (shape == 0) { tip = Part("Tip", ringMesh, glowMaterial, sroot, new Vector3(0, 0.165f, 0), Vector3.one * TipSize(0)); tip.transform.localRotation = Quaternion.Euler(90, 0, 0); }
-            else if (shape == 1) tip = Part("Tip", sphereMesh, glowMaterial, sroot, new Vector3(0, 0.165f, 0), Vector3.one * TipSize(1));
-            else { tip = Part("Tip", coneMesh, glowMaterial, sroot, new Vector3(0, 0.185f, 0), new Vector3(TipSize(2), TipSize(2), 0.04f)); tip.transform.localRotation = Quaternion.Euler(90, 0, 0); }
-            var sp = new Spike { root = sroot, tip = tip.transform, tipR = tip.GetComponent<Renderer>(), shape = shape, dir = d };
-            Glow(sp.tipR, new Color(0.85f, 0.95f, 1f));
-            return sp;
+            var site = new GameObject("Spike").transform;
+            site.SetParent(virion, false);
+            site.localRotation = Quaternion.FromToRotation(Vector3.up, direction);
+            // The cone's apex is at its origin, with its broad base along local +Z.
+            var needle = Part("Bare spike", coneMesh, glowMaterial, site, Vector3.up * SpikeTip, new Vector3(0.018f, 0.018f, 0.083f));
+            needle.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            if (matches)
+            {
+                var collar = Part("Epitope ring at base", ringMesh, glowMaterial, site, Vector3.up * 0.108f, Vector3.one * 0.020f);
+                collar.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                Glow(collar.GetComponent<Renderer>(), new Color(1f, 0.78f, 0.32f));
+            }
+            return new Spike { root = site, needle = needle.GetComponent<Renderer>(), matches = matches };
         }
-
-        static float TipSize(int shape) => shape == 0 ? 0.028f : shape == 1 ? 0.022f : 0.022f;
 
         GameObject Part(string name, Mesh mesh, Material mat, Transform parent, Vector3 pos, Vector3 scale)
         {
@@ -92,7 +91,7 @@ namespace BiologyVR.V2
 
         public void Hide()
         {
-            if (root) Destroy(root.gameObject);
+            if (root) { root.gameObject.SetActive(false); Destroy(root.gameObject); }
             root = null; spikes.Clear(); Showing = false;
         }
 
@@ -112,7 +111,7 @@ namespace BiologyVR.V2
 
         void Update()
         {
-            if (!Showing || !root) return;
+            if (!Showing || !root || Bvr2Pause.Active) return;
             float dt = Time.unscaledDeltaTime;
             Vector2 m = InputReady && input ? input.Move : Vector2.zero;
             if (m.sqrMagnitude > 0.01f)
@@ -123,12 +122,11 @@ namespace BiologyVR.V2
             var al = Aligned(out _);
             foreach (var s in spikes)
             {
-                Color c = s.locked ? new Color(1f, 0.8f, 0.3f) : s == al ? (s.shape == KeyShape ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.5f, 0.4f)) : new Color(0.75f, 0.9f, 1f);
-                Glow(s.tipR, c);
-                s.tip.localScale = (s.shape == 2 ? new Vector3(TipSize(2), TipSize(2), 0.04f) : Vector3.one * TipSize(s.shape)) * (s == al ? 1.35f : 1f);
+                Color c = s.locked ? new Color(1f, 0.8f, 0.3f) : s == al ? (s.matches ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.5f, 0.4f)) : new Color(0.75f, 0.9f, 1f);
+                Glow(s.needle, c);
             }
             flash = Mathf.MoveTowards(flash, 0, dt * 2f);
-            Color gc = al == null ? new Color(0.5f, 0.8f, 1f, 0.5f) : al.shape == KeyShape ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.45f, 0.35f);
+            Color gc = al == null ? new Color(0.5f, 0.8f, 1f, 0.5f) : al.matches ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.45f, 0.35f);
             Glow(guideR, Color.Lerp(gc, flashColor, flash));
             guide.localScale = Vector3.one * 0.045f * (1f + 0.15f * flash);
             antibody.localPosition = new Vector3(0.3f + 0.02f * Mathf.Sin(Time.unscaledTime * 2f), 0, 0);
@@ -141,18 +139,22 @@ namespace BiologyVR.V2
             if (!Showing || !InputReady || Done || Bvr2Pause.Active) return false;
             var al = Aligned(out _);
             if (al == null) { flash = 0.6f; flashColor = new Color(0.5f, 0.8f, 1f); audioDirector?.Play("UI_Hover", 0.6f, 0.8f); return false; }
-            if (al.shape != KeyShape)
+            if (!al.matches)
             {
                 Mistakes++; flash = 1f; flashColor = Bvr2Style.Danger;
                 audioDirector?.Play("SFX_Error", 0.7f); Bvr2Haptics.Pulse(false, 0.4f, 0.1f);
-                fx?.Burst(al.tip.position, Bvr2Style.Danger, 12, 0.6f, 0.012f, 0.4f);
+                fx?.Burst(al.root.TransformPoint(Vector3.up * SpikeTip), Bvr2Style.Danger, 12, 0.6f, 0.012f, 0.4f);
                 return false;
             }
             al.locked = true; Locks++; flash = 1f; flashColor = new Color(1f, 0.85f, 0.4f);
-            var y = Part("Docked Antibody", antibodyMesh, antibodyMaterial, al.root, new Vector3(0, 0.23f, 0), Vector3.one * 0.06f);
-            y.transform.localRotation = Quaternion.Euler(180, 0, 0);
+            // Seat one binding arm exactly on the exposed apex. The other arm and stem remain visible.
+            const float size = 0.082f;
+            var orientation = Quaternion.Euler(0f, 0f, -162f);
+            Vector3 position = Vector3.up * SpikeTip - orientation * (BindingArm * size);
+            var y = Part("Docked Antibody", antibodyMesh, antibodyMaterial, al.root, position, Vector3.one * size);
+            y.transform.localRotation = orientation;
             audioDirector?.Play("BVR2_Lock", 0.9f, 0.9f + Locks * 0.1f); Bvr2Haptics.Pulse(false, 0.6f, 0.12f);
-            fx?.Burst(al.tip.position, new Color(1f, 0.85f, 0.4f), 24, 0.8f, 0.012f, 0.6f);
+            fx?.Burst(al.root.TransformPoint(Vector3.up * SpikeTip), new Color(1f, 0.85f, 0.4f), 24, 0.8f, 0.012f, 0.6f);
             return true;
         }
 
@@ -162,7 +164,7 @@ namespace BiologyVR.V2
             if (!root) return;
             foreach (var s in spikes)
             {
-                if (s.locked || s.shape != KeyShape) continue;
+                if (s.locked || !s.matches) continue;
                 Vector3 axis = (antibody.position - virion.position).normalized;
                 virion.rotation = Quaternion.FromToRotation(s.root.up, axis) * virion.rotation;
                 return;
@@ -175,7 +177,7 @@ namespace BiologyVR.V2
             if (!root) return;
             foreach (var s in spikes)
             {
-                if (s.locked || s.shape == KeyShape) continue;
+                if (s.locked || s.matches) continue;
                 Vector3 axis = (antibody.position - virion.position).normalized;
                 virion.rotation = Quaternion.FromToRotation(s.root.up, axis) * virion.rotation;
                 return;

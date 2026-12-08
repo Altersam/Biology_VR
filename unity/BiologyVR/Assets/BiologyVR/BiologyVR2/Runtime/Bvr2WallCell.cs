@@ -16,21 +16,28 @@ namespace BiologyVR.V2
         public bool infected;
         public float s, angleDeg;
         public State Current { get; private set; } = State.Alive;
-        public bool InfectedAlive => infected && Current == State.Alive;
+        public bool InfectedAlive => infected && Current == State.Alive && isActiveAndEnabled;
         public const int RequiredWallHits = 5;
         public int WallHits { get; private set; }
         public bool CanShootMarkedTarget => marked && armed && InfectedAlive && gameObject.activeInHierarchy;
         public Vector3 MarkedAimPoint => transform.TransformPoint(Vector3.up * 0.62f);
         public bool Targeted { get; set; }
-        public bool releasing;
+        public bool VirusSource { get; private set; }
+        public bool VioletSource { get; private set; }
+        public bool InfectedByLanding { get; private set; }
+        public bool CanReceiveInfection => susceptible && !infected && Current == State.Alive && isActiveAndEnabled;
+        public bool CanBud => InfectedAlive && sourceVisible && VirusSource && VioletSource;
+        public const float MaturationSeconds = 4.5f;
         [Tooltip("Infected cells show their flags (pieces of viral proteins) once the T-killers are in play.")] public bool flagsShown;
-        public float releaseEvery = 10f;
         public event Action<Bvr2WallCell> OnApoptosis, OnDamaged;
 
         Bvr2Vessel vessel; Bvr2Immune immune; Bvr2Fx fx; Bvr2Audio audioDirector;
-        float nextRelease, dieT, phase; Vector3 baseScale = new Vector3(1.5f, 0.7f, 1.5f); MaterialPropertyBlock mpb;
+        float dieT, phase; Vector3 baseScale = new Vector3(1.5f, 0.7f, 1.5f); MaterialPropertyBlock mpb;
         static readonly Color Healthy = new Color(1f, 0.62f, 0.6f), Sick = new Color(0.72f, 0.5f, 0.82f), Hurt = new Color(0.45f, 0.18f, 0.16f);
         static readonly Color MarkedGlow = new Color(0.58f, 0.20f, 0.96f);
+        static readonly Color GreenGlow = new Color(0.25f, 0.96f, 0.22f);
+        Color InfectionColor => VirusSource && !VioletSource ? Color.Lerp(GreenGlow, MarkedGlow, MaturingTint) : MarkedGlow;
+        float MaturingTint => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(MaturationSeconds - 1.15f, MaturationSeconds, maturity));
         GameObject markedModel;
         Renderer membrane;
         readonly Renderer[] receptors = new Renderer[RequiredWallHits];
@@ -40,32 +47,29 @@ namespace BiologyVR.V2
         float stockRadius, hitFlash;
         string stockScanName;
         bool marked, armed;
+        bool susceptible, sourceVisible;
+        float maturity;
 
         void Awake() { mpb = new MaterialPropertyBlock(); phase = UnityEngine.Random.value * 10f; }
 
-        public void Setup(Bvr2Vessel v, Bvr2Immune imm, Bvr2Fx f, Bvr2Audio a, float sPos, float angle, bool isInfected)
+        public void Setup(Bvr2Vessel v, Bvr2Immune imm, Bvr2Fx f, Bvr2Audio a, float sPos, float angle, bool isInfected, bool source, bool violet, bool canBeInfected)
         {
             ResetMarkedTarget(isInfected);
             vessel = v; immune = imm; fx = f; audioDirector = a; s = sPos; angleDeg = angle; infected = isInfected;
-            Current = State.Alive; Targeted = false; releasing = false; dieT = 0;
+            VirusSource = source; VioletSource = violet;
+            susceptible = canBeInfected; sourceVisible = false; maturity = 0f; InfectedByLanding = false;
+            Current = State.Alive; Targeted = false; dieT = 0;
             Vector3 p = v.SurfacePoint(s, angleDeg, -0.1f);
             transform.position = p; transform.rotation = Quaternion.LookRotation(v.Tangent(s), (v.Centre(s) - p).normalized);
             baseScale = infected ? new Vector3(1.25f, 0.8f, 1.25f) : new Vector3(1.05f, 0.42f, 1.05f);
             transform.localScale = baseScale;
             if (body) body.gameObject.SetActive(true);
             flagsShown = false; if (flags) flags.gameObject.SetActive(false);
-            nextRelease = Time.time + UnityEngine.Random.Range(2f, releaseEvery);
             gameObject.SetActive(true);
         }
 
-        /// <summary>Expose the one scan objective. The five antibody bursts are gated by ArmMarkedTarget.</summary>
-        public void ShowMarkedTarget()
+        void ShowReceptors()
         {
-            if (!InfectedAlive || marked) return;
-            marked = true;
-            baseScale *= 1.5f;
-            releasing = false;
-            Targeted = true;
             if (!markedModel)
             {
                 var art = Resources.Load<GameObject>("Bvr2MarkedEndothelium");
@@ -90,6 +94,54 @@ namespace BiologyVR.V2
             }
             flagsShown = !markedModel;
             if (flags) flags.gameObject.SetActive(flagsShown);
+            DrawMarkedSurface();
+        }
+
+        public void ShowSource(bool visible)
+        {
+            if (!VirusSource || !InfectedAlive) return;
+            sourceVisible = visible;
+            if (visible) ShowReceptors();
+            else
+            {
+                if (markedModel) markedModel.SetActive(false);
+                body.enabled = true;
+                flagsShown = false;
+                if (flags) flags.gameObject.SetActive(false);
+            }
+        }
+
+        public void InfectOnContact()
+        {
+            if (!CanReceiveInfection) return;
+            infected = VirusSource = InfectedByLanding = true;
+            VioletSource = false; maturity = 0f;
+            baseScale = new Vector3(1.25f, 0.8f, 1.25f);
+            ShowSource(true);
+            fx?.Shock(MarkedAimPoint, transform.up, GreenGlow, 0.15f, 1.5f, 0.55f);
+            fx?.Burst(MarkedAimPoint, GreenGlow, 12, 0.9f, 0.035f, 0.45f);
+        }
+
+        public Bvr2Virus BudVirus(bool armored)
+        {
+            if (!CanBud) return null;
+            var virion = immune.Spawn(s, angleDeg, 0.5f, 0.12f, 8f, armored);
+            if (!virion) return null;
+            Vector3 bud = transform.TransformPoint(Vector3.up * 0.48f);
+            virion.BudFromWall(this, bud);
+            hitFlash = 0.9f;
+            fx?.Shock(bud, transform.up, InfectionColor, 0.14f, 0.94f, 0.45f);
+            return virion;
+        }
+
+        /// <summary>Expose the one scan objective. The five antibody bursts are gated by ArmMarkedTarget.</summary>
+        public void ShowMarkedTarget()
+        {
+            if (!InfectedAlive || marked) return;
+            marked = true;
+            baseScale *= 1.5f;
+            Targeted = true;
+            ShowReceptors();
             targetScan = GetComponent<Bvr2Scannable>();
             if (targetScan)
             {
@@ -129,10 +181,10 @@ namespace BiologyVR.V2
 
         void ResetMarkedTarget(bool isInfected)
         {
+            if (markedModel) markedModel.SetActive(false);
+            if (body) body.enabled = true;
             if (marked)
             {
-                if (markedModel) markedModel.SetActive(false);
-                if (body) body.enabled = true;
                 if (targetScan) { targetScan.scannable = isInfected; targetScan.displayName = stockScanName; targetScan.highlight = body; }
                 if (targetCollider) { targetCollider.center = stockCenter; targetCollider.radius = stockRadius; }
             }
@@ -146,9 +198,10 @@ namespace BiologyVR.V2
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 3f + phase);
             float damage = WallHits / (float)RequiredWallHits;
             mpb.Clear();
-            mpb.SetColor("_BaseColor", Color.white * (1f - 0.32f * damage));
-            mpb.SetColor("_Emission", MarkedGlow * (0.12f + (armed ? 0.04f : 0.12f) * pulse) + Color.white * (0.48f * hitFlash));
-            mpb.SetColor("_Rim", MarkedGlow * 0.3f);
+            bool green = VirusSource && !VioletSource;
+            mpb.SetColor("_BaseColor", (green ? Color.Lerp(new Color(0.22f, 1f, 0.23f), Color.white, MaturingTint) : Color.white) * (1f - 0.32f * damage));
+            mpb.SetColor("_Emission", InfectionColor * ((green ? 0.30f : 0.12f) + (armed ? 0.04f : 0.12f) * pulse) + Color.white * (0.48f * hitFlash));
+            mpb.SetColor("_Rim", InfectionColor * 0.3f);
             if (membrane) membrane.SetPropertyBlock(mpb);
             mpb.SetColor("_BaseColor", Color.white);
             mpb.SetColor("_Emission", new Color(1f, 0.77f, 0.47f) * (0.24f + 0.12f * pulse + 0.24f * hitFlash));
@@ -178,7 +231,7 @@ namespace BiologyVR.V2
         void Update()
         {
             float dt = Bvr2Time.Delta, t = Time.time + phase;
-            if (marked)
+            if (markedModel && markedModel.activeSelf)
             {
                 hitFlash = Mathf.MoveTowards(hitFlash, 0, dt * 5f);
                 DrawMarkedSurface();
@@ -187,17 +240,18 @@ namespace BiologyVR.V2
             {
                 case State.Alive:
                 {
+                    if (sourceVisible && VirusSource && !VioletSource)
+                    {
+                        maturity += dt;
+                        if (maturity >= MaturationSeconds)
+                        {
+                            VioletSource = true; hitFlash = 0.5f;
+                            fx?.Shock(MarkedAimPoint, transform.up, MarkedGlow, 0.2f, 1.3f, 0.5f);
+                        }
+                    }
                     float swell = infected ? 1f + 0.06f * Mathf.Sin(t * 3.1f) : 1f + 0.02f * Mathf.Sin(t * 1.3f);
                     transform.localScale = baseScale * swell;
-                    // an infected cell buds new virions into the lumen
-                    if (infected && releasing && immune && Time.time >= nextRelease && immune.AliveViruses < 16)
-                    {
-                        nextRelease = Time.time + releaseEvery * UnityEngine.Random.Range(0.8f, 1.2f);
-                        // the new virion buds off into the lumen first, then looks for a cell to infect
-                        var v = immune.Spawn(s + UnityEngine.Random.Range(-0.5f, 0.5f), angleDeg + UnityEngine.Random.Range(-6f, 6f), 0.45f, 0.75f, 7f);
-                        if (v) fx?.Burst(v.transform.position, new Color(0.65f, 1f, 0.35f), 12, 1.4f, 0.04f, 0.5f);
-                    }
-                    Tint(infected ? Sick : Healthy, infected ? 0.25f + 0.1f * Mathf.Sin(t * 3.1f) : 0.05f);
+                    if (body.enabled) Tint(infected && !VirusSource ? Sick : Healthy, infected && !VirusSource ? 0.25f + 0.1f * Mathf.Sin(t * 3.1f) : 0.05f);
                     break;
                 }
                 case State.Dying:
@@ -223,7 +277,7 @@ namespace BiologyVR.V2
                     Tint(Hurt, 0.15f + 0.1f * Mathf.Sin(t * 8f));
                     break;
             }
-            if (flags && Current == State.Alive) flags.gameObject.SetActive(flagsShown && infected && !(marked && markedModel));
+            if (flags && Current == State.Alive) flags.gameObject.SetActive(flagsShown && infected && !(markedModel && markedModel.activeSelf));
             if (flags && flags.gameObject.activeSelf)
                 for (int i = 0; i < flags.childCount; i++) flags.GetChild(i).localRotation = Quaternion.Euler(Mathf.Sin(t * 2f + i) * 12f, i * 72f, 0);
         }

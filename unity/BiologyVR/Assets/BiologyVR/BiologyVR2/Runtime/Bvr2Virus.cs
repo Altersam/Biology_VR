@@ -22,9 +22,11 @@ namespace BiologyVR.V2
         public bool Tagged => tag >= 0.999f;
         public bool Alive => Current == State.Free || Current == State.Infecting;
         public bool PlayerDefeated { get; private set; }
-        public bool CanShoot => isActiveAndEnabled && Alive && !debris && !Neutralized && !Engulfer;
+        public bool CanShoot => isActiveAndEnabled && Alive && !debris && !Neutralized && !Engulfer && (!wallFlight || budAge >= 0.32f);
         public int HitsRemaining => PlayerDefeated ? 0 : (armored ? 3 : 1) - shotHits;
         public uint SpawnNumber { get; private set; }
+        public Bvr2WallCell BirthCell { get; private set; }
+        public Bvr2WallCell LandingTarget { get; private set; }
         int shotHits;
         float hitFlash;
         public bool Edible => Alive || Current == State.Disabled;
@@ -35,6 +37,13 @@ namespace BiologyVR.V2
 
         Bvr2Immune immune; Bvr2Vessel vessel; Bvr2Organism organism;
         float s, angle, r01, targetS, targetAngle, seek, phase, engulfT, engulfTime, infectTime;
+        bool wallFlight;
+        Vector3 budOrigin;
+        float budAge, approachSide;
+        const float BudSeconds = 0.85f;
+        Vector3 landingFrom;
+        float landingAge, landingDuration;
+        bool touchedCell;
         bool escapeRoll; Vector3 wobble; MaterialPropertyBlock mpb; float spin; Transform absorbInto; Vector3 anchorPos; bool anchored; float neutralT, anchoredT;
         /// <summary>Debris: seconds before it is cleared on its own (0 = stays until eaten).</summary>
         public float fadeAfter;
@@ -42,6 +51,8 @@ namespace BiologyVR.V2
         {
             immune = owner; vessel = owner.vessel; organism = owner.organism;
             PlayerDefeated = false; shotHits = 0; hitFlash = 0f; SpawnNumber++;
+            wallFlight = false; BirthCell = LandingTarget = null;
+            landingAge = landingDuration = 0f; touchedCell = false;
             if (halves) halves.gameObject.SetActive(false);
             if (body) body.enabled = true;
             fadeAfter = 0f; anchoredT = 0f; pullHint = -1; wobble = Vector3.zero;
@@ -56,6 +67,92 @@ namespace BiologyVR.V2
 
         Vector3 knock;
         void Awake() { mpb = new MaterialPropertyBlock(); }
+
+        /// <summary>Grow out of the parent cell, then swim into the player's part of the arena.</summary>
+        public void BudFromWall(Bvr2WallCell source, Vector3 origin)
+        {
+            BirthCell = source;
+            wallFlight = true; budOrigin = origin; budAge = 0f;
+            approachSide = s < Bvr2Game.Instance.PlayerS ? -1f : 1f;
+            targetS = Mathf.Clamp(s + Random.Range(-1.6f, 1.6f), immune.sMin, immune.sMax);
+            targetAngle = angle + Random.Range(-28f, 28f);
+            r01 = Random.Range(0.35f, 0.66f);
+            transform.position = origin;
+            transform.localScale = Vector3.one * radius * 0.22f;
+        }
+
+        public void ApproachCell(Bvr2WallCell destination)
+        {
+            if (wallFlight && destination && destination.CanReceiveInfection) LandingTarget = destination;
+        }
+
+        void AdvanceFromWall(float dt)
+        {
+            budAge += dt;
+            if (budAge <= BudSeconds)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, budAge / BudSeconds);
+                var exit = vessel.PointAt(targetS, vessel.Radius(targetS) * r01, targetAngle);
+                transform.position = Vector3.Lerp(budOrigin, exit, t);
+                transform.localScale = Vector3.one * radius * Mathf.Lerp(0.22f, 1f, t);
+                return;
+            }
+            if (LandingTarget && budAge > BudSeconds + 1.65f)
+            {
+                AdvanceLanding(dt);
+                return;
+            }
+            float flightTime = budAge - BudSeconds;
+            float lane = approachSide * (5.5f + 2.2f * Mathf.Sin(phase));
+            float goal = Mathf.Clamp(Bvr2Game.Instance.PlayerS + lane, immune.sMin, immune.sMax);
+            targetS = Mathf.MoveTowards(targetS, goal, (armored ? 2f : 2.8f) * dt);
+            s = targetS;
+            angle = targetAngle + 32f * Mathf.Sin(flightTime * 0.72f);
+            float radial = vessel.Radius(s) * (r01 + 0.12f * Mathf.Sin(flightTime * 1.13f));
+            transform.position = vessel.PointAt(s, Mathf.Min(radial, vessel.FreeRadius(s, angle) - 1.2f), angle);
+            transform.localScale = Vector3.one * radius;
+        }
+
+        // A live particle peels out of the stream, touches the wall and then drifts away again.
+        // The same pooled particle is shootable throughout. Contact never spends another wave slot.
+        void AdvanceLanding(float dt)
+        {
+            var cell = LandingTarget;
+            if (!cell.isActiveAndEnabled || (!touchedCell && !cell.CanReceiveInfection))
+            {
+                LandingTarget = null;
+                return;
+            }
+            Vector3 contact = cell.MarkedAimPoint + cell.transform.up * (radius * 0.4f);
+            if (landingDuration <= 0f)
+            {
+                landingFrom = transform.position;
+                landingDuration = Mathf.Clamp(Vector3.Distance(landingFrom, contact) / 2.8f, 1.25f, 4.5f);
+            }
+            landingAge += dt;
+            if (landingAge < landingDuration)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, landingAge / landingDuration);
+                transform.position = Vector3.Lerp(landingFrom, contact, t) + cell.transform.up * (Mathf.Sin(t * Mathf.PI) * 0.8f);
+                s = vessel.Locate(transform.position, ref pullHint, out var radial);
+                angle = vessel.AngleOf(s, radial);
+                return;
+            }
+            if (!touchedCell)
+            {
+                transform.position = contact;
+                cell.InfectOnContact(); touchedCell = true;
+                s = targetS = cell.s; angle = targetAngle = cell.angleDeg;
+            }
+            float depart = Mathf.Clamp01((landingAge - landingDuration - 0.6f) / 1.0f);
+            Vector3 exit = vessel.PointAt(s, vessel.Radius(s) * r01, angle);
+            transform.position = Vector3.Lerp(contact, exit, Mathf.SmoothStep(0f, 1f, depart));
+            if (depart >= 1f)
+            {
+                LandingTarget = null;
+                budAge = BudSeconds;
+            }
+        }
 
         /// <summary>Debris: placed at a point, drifts only a little; phagocytes take it only after a Signal.</summary>
         public void InitAnchored(Bvr2Immune owner, Vector3 position)
@@ -108,6 +205,7 @@ namespace BiologyVR.V2
         {
             if (!Alive) return;
             PlayerDefeated = true;
+            LandingTarget = null;
             Current = State.Disabled;
             tag = 1f;
             TaggedAt = Time.time;
@@ -190,6 +288,9 @@ namespace BiologyVR.V2
                     transform.position = anchorPos + new Vector3(Mathf.Sin(phase * 0.9f), Mathf.Sin(phase * 0.7f + 1f), Mathf.Sin(phase * 1.1f + 2f)) * 0.12f;
                     // remains nobody came for are cleared quietly after a while (other phagocytes, off screen)
                     if (fadeAfter > 0 && anchoredT > fadeAfter) { transform.localScale *= 1f - Mathf.Clamp01(dt * 1.5f); if (anchoredT > fadeAfter + 2f) { Current = State.Dead; gameObject.SetActive(false); } }
+                    break;
+                case State.Free when wallFlight:
+                    AdvanceFromWall(dt);
                     break;
                 case State.Free:
                 {

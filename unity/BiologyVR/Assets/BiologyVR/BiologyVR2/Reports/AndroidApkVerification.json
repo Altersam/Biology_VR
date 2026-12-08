@@ -1,15 +1,15 @@
 {
-  "utc": "2026-12-08T09:24:15.892671+00:00",
-  "version": "0.23.0",
-  "version_code": 24,
+  "utc": "2026-12-08T10:02:37.993927+00:00",
+  "version": "0.24.0",
+  "version_code": 25,
   "application_id": "com.biologyvr.biologyvr2",
   "passed": true,
   "apks": [
     {
-      "file": "BiologyVR2_Pico4_v0.23.0.apk",
-      "bytes": 95706365,
-      "sha256": "c91a7644990c7a3c3f910c3feb32e1d605ae3fda4197b04370a6b9b5755565a3",
-      "path": "Builds/BiologyVR2/BiologyVR2_Pico4_v0.23.0.apk",
+      "file": "BiologyVR2_Pico4_v0.24.0.apk",
+      "bytes": 88440066,
+      "sha256": "10f7f37d68adc3cf6009ce4bec6cc310e6fd09adf085c02b0f234f99978b0a72",
+      "path": "Builds/BiologyVR2/BiologyVR2_Pico4_v0.24.0.apk",
       "headset": "Pico",
       "checks": {
         "chapter5_combat_in_player": true,
@@ -57,10 +57,10 @@
       "signature_head": "Verifies\nVerified using v1 scheme (JAR signing): false\nVerified using v2 scheme (APK Signature Scheme v2): true\nVerified using v3 scheme (APK Signature Scheme v3): false\nVerified using v3.1 scheme (APK Signature Scheme v3.1): false\nVerified using v4 scheme (APK Signature Scheme v4): false\nVerified for SourceStamp: false\nNumber of signers: 1\n"
     },
     {
-      "file": "BiologyVR2_MetaQuest_v0.23.0.apk",
-      "bytes": 94822188,
-      "sha256": "56cc56cc267cc8e6d6f6f023fe644237de40ad9e98b082852a1d7f314ed8b9a1",
-      "path": "Builds/BiologyVR2/BiologyVR2_MetaQuest_v0.23.0.apk",
+      "file": "BiologyVR2_MetaQuest_v0.24.0.apk",
+      "bytes": 87555889,
+      "sha256": "eb4f0dc35cd218804009fe9c73c4ef9315b4a938e2de1b4cbabd0bf9710c57b5",
+      "path": "Builds/BiologyVR2/BiologyVR2_MetaQuest_v0.24.0.apk",
       "headset": "Quest",
       "checks": {
         "chapter5_combat_in_player": true,

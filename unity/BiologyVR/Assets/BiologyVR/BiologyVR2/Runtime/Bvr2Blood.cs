@@ -39,6 +39,8 @@ namespace BiologyVR.V2
         float viewerS; int viewerHint;
         public int Count => cells == null ? 0 : cells.Length;
         public bool Running { get; private set; }
+        public Bvr2SideBranch SideBranch { get; set; }
+        readonly float[] branchCellScales = new float[Bvr2SideBranch.CellCount];
         public int Drawn { get; private set; }
         Vector3 focusPoint; float focusRadius, focusStrength = 6f;
         /// <summary>Cells drift out of a sphere (a hologram being shown) and out of the line of sight to it.</summary>
@@ -94,6 +96,7 @@ namespace BiologyVR.V2
             float dt = Bvr2Time.Delta;
             viewerS = ViewerS();
             float mean = organism ? organism.MeanSpeed : 2.6f;
+            if (SideBranch) SideBranch.Advance(dt, mean);
             Vector3 viewPos = viewer ? viewer.position : Vector3.zero;
             for (int i = 0; i < cells.Length; i++)
             {
@@ -101,6 +104,15 @@ namespace BiologyVR.V2
                 if (c.hidden)
                 {
                     if (c.hiddenUntil > 0 && Time.time > c.hiddenUntil) { var k = c.kind; c = NewCell(k, viewerS, false); }
+                    continue;
+                }
+                if (SideBranch && i < Bvr2SideBranch.CellCount && c.kind == CellKind.RedCell)
+                {
+                    positions[i] = SideBranch.CellPosition(i, c.phase, out var direction, out branchCellScales[i]);
+                    c.s = SideBranch.MouthS;
+                    c.spin += dt * c.spinSpeed;
+                    rotations[i] = Quaternion.AngleAxis(c.spin, c.axis) * Quaternion.LookRotation(direction);
+                    c.highlight = Mathf.MoveTowards(c.highlight, 0, Time.deltaTime * 2.5f);
                     continue;
                 }
                 float R = vessel.Radius(c.s);
@@ -198,8 +210,9 @@ namespace BiologyVR.V2
                 Vector3 to = positions[i] - cp; float sq = to.sqrMagnitude;
                 if (sq > dd || (Vector3.Dot(to, cf) < -2f && sq > 9f)) continue;
                 var data = new Vector4(cells[i].var, cells[i].highlight, cells[i].morph, cells[i].phase);
-                if (low && sq > ld) { if (nl < 1023) { batchLow[nl] = Matrix4x4.TRS(positions[i], rotations[i], scale); instLow[nl++] = data; } }
-                else if (n < 1023) { batch[n] = Matrix4x4.TRS(positions[i], rotations[i], scale); instData[n++] = data; }
+                var cellScale = SideBranch && i < Bvr2SideBranch.CellCount && kind == CellKind.RedCell ? scale * branchCellScales[i] : scale;
+                if (low && sq > ld) { if (nl < 1023) { batchLow[nl] = Matrix4x4.TRS(positions[i], rotations[i], cellScale); instLow[nl++] = data; } }
+                else if (n < 1023) { batch[n] = Matrix4x4.TRS(positions[i], rotations[i], cellScale); instData[n++] = data; }
             }
             var bounds = new Bounds(cp, Vector3.one * (drawDistance * 2.2f));
             if (n > 0) { block.Clear(); block.SetVectorArray("_Inst", instData); Graphics.RenderMeshInstanced(new RenderParams(mat) { matProps = block, shadowCastingMode = ShadowCastingMode.Off, worldBounds = bounds }, mesh, 0, batch, n); }

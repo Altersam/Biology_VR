@@ -8,8 +8,8 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-EXPECTED_VERSION = "0.23.0"
-EXPECTED_CODE = 24
+EXPECTED_VERSION = "0.24.0"
+EXPECTED_CODE = 25
 
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = Path(r"C:\Program Files\Unity\Hub\Editor\6000.1.9f1\Editor\Data\PlaybackEngines\AndroidPlayer")
@@ -74,7 +74,7 @@ def one(entry):
         shipped_clips, resources = packaged_content(archive)
         missing_clips = sorted(expected - shipped_clips)
         checks = {
-            "chapter5_combat_in_player": all(marker in metadata for marker in (b"Combat projectiles", b"Bvr2MarkedEndothelium")),
+            "chapter5_combat_in_player": all(marker in metadata for marker in (b"Combat projectiles", b"Bvr2MarkedEndothelium", b"Bvr2SideBranch", b"Bare spike")),
             "combat_sounds_and_marked_cell": resources == COMBAT_RESOURCES,
             "opens_as_zip": bad is None and apk.stat().st_size > 1_000_000,
             "application_id": "package: name='com.biologyvr.biologyvr2'" in badging,
