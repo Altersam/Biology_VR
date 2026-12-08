@@ -8,7 +8,7 @@ APK версии 1.27 имеет код Android 29. Его можно устан
 
 ## Игра и материалы
 
-- [Сайт игры](https://altersam.github.io/Biology_VR/) и [браузерная демонстрация 0.10.0](https://altersam.github.io/Biology_VR/play/).
+- [Сайт игры и изменения версии 1.27](https://altersam.github.io/Biology_VR/) · [Концептбук с кнопками скачивания](https://altersam.github.io/Biology_VR/conceptbook.html).
 - [Заметки к версии 1.27](unity/BiologyVR/RELEASE_1_27_RU.md).
 - [Проект Unity](unity/BiologyVR/) для редактора 6000.1.9f1. Сцена кампании — [BiologyVR2.unity](unity/BiologyVR/Assets/BiologyVR/BiologyVR2/Scenes/BiologyVR2.unity).
 - [Концептбук](CONCEPTBOOK.md), [полный сценарий](docs/source/scenario.md) и [материалы по классам](docs/source/curriculum.md).

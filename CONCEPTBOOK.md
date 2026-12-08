@@ -1,6 +1,8 @@
 # BIOLOGY VR — CONCEPTBOOK
 
-## Версия 1.0
+**Игра Biology VR 1.27** · [Скачать для PICO](https://github.com/Altersam/Biology_VR/releases/download/v1.27/BiologyVR2_Pico4_v1.27.apk) · [Скачать для Meta Quest](https://github.com/Altersam/Biology_VR/releases/download/v1.27/BiologyVR2_MetaQuest_v1.27.apk)
+
+## Версия концептбука 1.0
 
 **Формат:** образовательная VR-игра  
 **Движок:** Unity  
