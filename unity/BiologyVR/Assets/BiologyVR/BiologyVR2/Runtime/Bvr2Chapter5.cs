@@ -112,6 +112,7 @@ namespace BiologyVR.V2
         protected override IEnumerator Run()
         {
             ResetProps(); Hook();
+            if (key) key.ResetScore();
             var o = game.organism; o.ResetState();
             Hud.showTemperature = true;
             game.scanner.locked = false;
@@ -193,7 +194,7 @@ namespace BiologyVR.V2
             float t = 0;
             while (game.PlayerS < arenaS - 26f)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.deltaTime;
                 if (t > 6f) Hud.SetCompass(cells[0].transform.position, "очаг");
                 yield return null;
             }
@@ -215,6 +216,7 @@ namespace BiologyVR.V2
                 yield return null;
             }
             Hud.SetCompass(null, null); NoPrompt();
+            Objective("Заражённая клетка опознана");
             yield return WaitKnowledge();
         }
 
@@ -223,8 +225,10 @@ namespace BiologyVR.V2
         {
             Beat = 2; Phase = 1;
             if (Imm.phagocytes.Count > 0 && !Imm.phagocytes[0].gameObject.activeSelf) DeployAllies();
+            Objective("Нейтрофилы прибыли к очагу");
             game.Reveal("neutrophil", game.Head + game.rig.head.transform.forward * 2.2f);
             yield return WaitKnowledge();
+            Objective("Сканер и BioTool переходят в режим стрельбы");
             yield return Say(ScannerBrief, Mood.Neutral);
             Objective("Фиолетовый вирус выдерживает три попадания");
             yield return Say(ArmourBrief, Mood.Serious);
@@ -366,27 +370,30 @@ namespace BiologyVR.V2
         {
             Beat = 3; Phase = 2;
             var head = game.rig.head.transform;
-            Vector3 f = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized; if (f.sqrMagnitude < 0.01f) f = head.forward;
+            Vector3 horizontal = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (horizontal.sqrMagnitude < 0.01f) horizontal = game.rig.transform.forward;
+            Vector3 direction = Vector3.RotateTowards(horizontal.normalized, head.forward, 35f * Mathf.Deg2Rad, 0f);
+            Quaternion facing = Quaternion.LookRotation(direction, Vector3.up);
+            Vector3 puzzlePosition = head.position + facing * new Vector3(0f, -0.07f, 0.85f);
             game.swimmer.frozen = true;
             game.abilities.signalUnlocked = false;
             Bvr2Time.SlowMo(0.08f, 900f);
             Bvr2Environment.Current?.SetFocus(true);
-            game.blood.SetFocus(head.position + f * 0.85f, 0.8f);
+            game.blood.SetFocus(puzzlePosition, 0.8f);
             Hud.TopHidden = false;
-            key.Show(game.rig.transform, head.position + f * 0.85f - Vector3.up * 0.05f, Quaternion.LookRotation(f, Vector3.up));
+            key.Show(game.rig.transform, puzzlePosition, facing);
             key.InputReady = false;
-            Objective("Подбери ключ: эпитоп к антителу");
-            Prompt("Стик — вращать вирион · курок — пристыковать", "WASD — вращать вирион · ЛКМ — пристыковать");
+            Hud.SetObjective(""); NoPrompt();
+            Step = "Подбери антитело";
             yield return Say("Сканер поймал ёжика! Поверни вирион так, чтобы шип с таким же кончиком, как у антитела, смотрел на антитело, — и пристыкуй.", Mood.Neutral);
             key.InputReady = true;
             float autoT = 0; int autoStep = 0;
             bool explainedMismatch = false;
             while (!key.Done)
             {
-                Hud.SetObjective($"Подбери ключ: совпадений {key.Locks}/{key.needed}");
                 if (autoplay)
                 {
-                    autoT += Time.unscaledDeltaTime;
+                    autoT += Time.deltaTime;
                     if (autoT > 0.3f)
                     {
                         autoT = 0;
@@ -402,9 +409,8 @@ namespace BiologyVR.V2
                 }
                 yield return null;
             }
-            Hud.SetObjective($"Подбери ключ: совпадений {key.Locks}/{key.needed}");
             game.sound.Play("SFX_Success_Step", 1f);
-            for (float w = 0; w < (autoplay ? 0.1f : 0.8f); w += Time.unscaledDeltaTime) yield return null;
+            for (float w = 0; w < (autoplay ? 0.1f : 0.8f); w += Time.deltaTime) yield return null;
             key.Hide(); NoPrompt();
             Bvr2Time.Release(); game.swimmer.frozen = false;
             Bvr2Environment.Current?.SetFocus(false); game.blood.ClearFocus();
@@ -448,6 +454,7 @@ namespace BiologyVR.V2
             WallScanned = true;
             game.scanner.BeginObjective(); game.scanner.locked = true;
             Hud.SetCompass(null, null); NoPrompt();
+            Objective("Клетка с Т-метками опознана");
             game.Reveal("tkiller", cell.MarkedAimPoint);
             yield return WaitKnowledge();
             Objective($"Клетка опознана · требуется {Bvr2WallCell.RequiredWallHits} попаданий");
@@ -468,6 +475,7 @@ namespace BiologyVR.V2
             EndGuns(); game.blaster.SetWallTarget(null);
             Imm.playerFightsViruses = false; Hud.CommCompact = false;
             Imm.autoEatDebris = true; Imm.debrisFade = 12f;
+            Objective("Заражённая клетка обезврежена");
             game.Reveal("apoptosis", cell.MarkedAimPoint);
             yield return WaitKnowledge();
             yield return Say("Очаг почти погас! Но он готовит последний выброс…", Mood.Surprised);
@@ -502,7 +510,7 @@ namespace BiologyVR.V2
             float t = 0; float load0 = o.viralLoad;
             while (t < (autoplay ? 0.5f : 4f))
             {
-                t += Time.unscaledDeltaTime; float k = Mathf.Clamp01(t / (autoplay ? 0.5f : 4f));
+                t += Time.deltaTime; float k = Mathf.Clamp01(t / (autoplay ? 0.5f : 4f));
                 o.viralLoad = Mathf.Lerp(load0, 0f, k);
                 game.environment.ambientStrength = Mathf.Lerp(ambientBefore, ambientBefore * 1.45f, Mathf.Sin(k * Mathf.PI * 0.5f)); // the wall brightens
                 yield return null;

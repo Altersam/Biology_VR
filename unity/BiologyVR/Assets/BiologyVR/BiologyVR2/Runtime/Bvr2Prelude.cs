@@ -85,7 +85,7 @@ namespace BiologyVR.V2
             {
                 // the vitals panel turns to whoever looks at it (no mirrored text from behind)
                 var c = monitorText.canvas.transform; Vector3 d = c.position - game.Head; d.y = 0;
-                if (d.sqrMagnitude > 0.01f) c.rotation = Quaternion.Slerp(c.rotation, Quaternion.LookRotation(d), 1f - Mathf.Exp(-Time.unscaledDeltaTime * 3f));
+                if (d.sqrMagnitude > 0.01f) c.rotation = Quaternion.Slerp(c.rotation, Quaternion.LookRotation(d), 1f - Mathf.Exp(-Time.deltaTime * 3f));
             }
             if (monitorText && Time.frameCount % 10 == 0)
             {
@@ -192,13 +192,13 @@ namespace BiologyVR.V2
                 Hud.Title(i.ToString(), "уменьшение", 0.9f);
                 game.sound.Play("UI_Panel", 0.9f, 1f + (3 - i) * 0.15f);
                 Bvr2Haptics.Both(0.3f, 0.08f);
-                for (float t = 0; t < (autoplay ? 0.05f : 1f); t += Time.unscaledDeltaTime) { if (capsuleRings) capsuleRings.Rotate(Vector3.up, (200f + (3 - i) * 200f) * Time.unscaledDeltaTime, Space.Self); yield return null; }
+                for (float t = 0; t < (autoplay ? 0.05f : 1f); t += Time.deltaTime) { if (capsuleRings) capsuleRings.Rotate(Vector3.up, (200f + (3 - i) * 200f) * Time.deltaTime, Space.Self); yield return null; }
             }
             // the lab grows around you: you are shrinking
             game.sound.Play("BVR2_Sync", 1f, 0.8f);
             Vector3 pivot = game.Head; Vector3 start = labRoot.position;
             float dur = autoplay ? 0.3f : 2.8f;
-            for (float t = 0; t < dur; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < dur; t += Time.deltaTime)
             {
                 float k = t / dur, scale = Mathf.Pow(60f, k * k);
                 labRoot.localScale = Vector3.one * scale;
@@ -260,13 +260,13 @@ namespace BiologyVR.V2
             if (still) yield break;
             // slow at first (the skin is seen clearly), then faster and faster
             int shown = -1;
-            for (float t = 0; t < (autoplay ? 0.5f : 5f); t += Time.unscaledDeltaTime)
+            for (float t = 0; t < (autoplay ? 0.5f : 5f); t += Time.deltaTime)
             {
                 float speed = autoplay ? 80f : 4f + 1.6f * t;
                 for (int i = 0; i < plates.Count; i++)
                 {
                     if (!plates[i]) continue;
-                    plates[i].position -= f * speed * Time.unscaledDeltaTime;
+                    plates[i].position -= f * speed * Time.deltaTime;
                     float ahead = Vector3.Dot(plates[i].position - head.position, f);
                     if (ahead < 9f && shown < i) { shown = i; Hud.Title(names[i], subs[i], 1.3f); game.sound.Play("BVR2_Boost", 0.6f, 0.8f + i * 0.15f); Bvr2Haptics.Both(0.25f, 0.06f); }
                     if (ahead < -1f) { Destroy(plates[i].gameObject); plates[i] = null; }

@@ -63,15 +63,15 @@ namespace BiologyVR.V2
             float t = 0; bool skipped = false;
             while (t < duration && !skipped)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.deltaTime;
                 float appear = Mathf.Clamp01(t / 0.45f);
                 root.localScale = Vector3.one * Mathf.SmoothStep(0.2f, 1f, appear);
                 animate?.Invoke(t);
                 for (int i = 0; i < labels.Count; i++) labels[i].alpha = Mathf.Clamp01((t - 0.5f - i * 0.55f) / 0.35f);
-                if (t > 1.6f && (input.ToolDown || input.ScanDown)) skipped = true;
+                if (t > 1.6f && !Bvr2Pause.Active && !input.Captured && input.UiClickDown) skipped = true;
                 // gently keep it in front if the player turns away
                 Vector3 want = head.position + Vector3.ProjectOnPlane(head.forward, head.up).normalized * 1.15f;
-                if (Vector3.Angle(root.position - head.position, head.forward) > 42f) root.position = Vector3.Lerp(root.position, want, Time.unscaledDeltaTime * 2f);
+                if (Vector3.Angle(root.position - head.position, head.forward) > 42f) root.position = Vector3.Lerp(root.position, want, Time.deltaTime * 2f);
                 root.rotation = Quaternion.LookRotation(root.position - head.position, head.up);
                 Anchor = root.position; if (blood) blood.SetFocus(root.position, 0.9f);
                 yield return null;
@@ -80,7 +80,7 @@ namespace BiologyVR.V2
             if (Bvr2Environment.Current) Bvr2Environment.Current.focusDimTarget = 0f;
             if (blood) blood.ClearFocus();
             float f = 0;
-            while (f < 0.35f) { f += Time.unscaledDeltaTime; root.localScale = Vector3.one * Mathf.Lerp(1f, 0.01f, f / 0.35f); yield return null; }
+            while (f < 0.35f) { f += Time.deltaTime; root.localScale = Vector3.one * Mathf.Lerp(1f, 0.01f, f / 0.35f); yield return null; }
             Destroy(root.gameObject); spawned.Clear(); animate = null;
             Showing = false; CurrentId = "";
         }
@@ -481,7 +481,7 @@ namespace BiologyVR.V2
                     animate = t =>
                     {
                         float loss = Mathf.Clamp01((t - 0.4f) / 3.2f);
-                        beat += Time.unscaledDeltaTime * Mathf.Lerp(1.2f, 2.4f, loss);
+                        beat += Time.deltaTime * Mathf.Lerp(1.2f, 2.4f, loss);
                         var hb = new MaterialPropertyBlock(); hb.SetColor("_Color", new Color(1f, 0.25f, 0.3f)); heart.GetComponent<Renderer>().SetPropertyBlock(hb);
                         heart.transform.localScale = Vector3.one * 0.06f * (1f + 0.4f * Bvr2Math.PulseShape(beat));
                         for (int i = 0; i < column.Count; i++)

@@ -36,6 +36,7 @@ namespace BiologyVR.V2
 
         Bvr2Vessel.Plaque baseA, baseB; bool saved;
         int ruptured = -1; // which plaque ruptured
+        bool catchAnnounced;
         Transform board;
         Bvr2Vessel V => game.vessel;
 
@@ -68,6 +69,7 @@ namespace BiologyVR.V2
 
         protected override void ResetProps()
         {
+            StopChaseFeedback();
             ResetShared();
             HideProps();
             if (board) Destroy(board.gameObject);
@@ -146,7 +148,7 @@ namespace BiologyVR.V2
             float t = 0;
             while (Vector3.Distance(game.Head, Crest(0)) > 16f && !autoplay)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.deltaTime;
                 if (t > 10f) Hud.SetCompass(Crest(0), "препятствие");
                 yield return null;
             }
@@ -214,7 +216,7 @@ namespace BiologyVR.V2
             }
             Hud.SetCompass(null, null); NoPrompt();
             Objective("Растопи жир в бляшке");
-            for (float w = 0; w < 0.9f && !autoplay; w += Time.unscaledDeltaTime) yield return null;
+            for (float w = 0; w < 0.9f && !autoplay; w += Time.deltaTime) yield return null;
             anchorPad.gameObject.SetActive(false);
             game.fx.Shock(Crest(0), game.Head - Crest(0), new Color(1f, 0.8f, 0.3f), 0.5f, 4f, 0.8f);
             // new ability
@@ -236,7 +238,7 @@ namespace BiologyVR.V2
                 if (CapIntegrity < 0.4f && !warnedCrack) { warnedCrack = true; Prof.Say("Покрышка трещит! Ещё одна ошибка — и она лопнет.", Mood.Surprised); }
                 if (autoplay)
                 {
-                    autoTimer += Time.unscaledDeltaTime;
+                    autoTimer += Time.deltaTime;
                     if (autoTimer > 0.4f)
                         foreach (var l in lipids)
                             if (l && l.Alive && l.gameObject.activeSelf && l.Open && !l.Closing && Bvr2LipidTarget.WindowOpen(o, l.s, 0.12f, 0.25f))
@@ -305,7 +307,7 @@ namespace BiologyVR.V2
                 // the careful player did nothing wrong: an unstable neighbour gives way when the pressure jumps
                 yield return Wait(1f);
                 o.stressDrive = 28f; game.sound.Play("BVR2_Alarm", 0.9f); game.sound.Mood("tension");
-                for (float a = 0; a < 1f; a += Time.unscaledDeltaTime / 1.2f) { game.environment.alarm = a * 0.7f; yield return null; }
+                for (float a = 0; a < 1f; a += Time.deltaTime / 1.2f) { game.environment.alarm = a * 0.7f; yield return null; }
                 yield return Say("Стоп… давление подскочило. Смотри на соседнюю бляшку!", Mood.Surprised);
                 ruptured = 1;
             }
@@ -316,7 +318,7 @@ namespace BiologyVR.V2
             Objective("Посмотри на разрыв бляшки");
             Hud.SetCompass(crest, "разрыв");
             Bvr2Time.SlowMo(0.45f, 5f);
-            for (float k = 0; k < 1f; k += Time.unscaledDeltaTime / 0.5f) { var p = V.plaques[ruptured]; p.rupture = Mathf.Lerp(p.rupture, 1f, k); V.plaques[ruptured] = p; yield return null; }
+            for (float k = 0; k < 1f; k += Time.deltaTime / 0.5f) { var p = V.plaques[ruptured]; p.rupture = Mathf.Lerp(p.rupture, 1f, k); V.plaques[ruptured] = p; yield return null; }
             game.fx.Shock(crest, inward, Bvr2Style.Danger, 0.3f, 4.5f, 0.8f);
             game.fx.Burst(crest + inward * 0.4f, new Color(0.9f, 0.2f, 0.15f), 60, 3f, 0.07f, 0.9f);
             game.sound.Play("BVR2_Crack", 1f, 0.7f);
@@ -376,7 +378,7 @@ namespace BiologyVR.V2
         {
             while (thrombus.growth < 1f)
             {
-                if (!Bvr2Pause.Active) thrombus.growth = Mathf.MoveTowards(thrombus.growth, 1f, Time.unscaledDeltaTime / 5f);
+                if (!Bvr2Pause.Active) thrombus.growth = Mathf.MoveTowards(thrombus.growth, 1f, Time.deltaTime / 5f);
                 yield return null;
             }
         }
@@ -406,12 +408,9 @@ namespace BiologyVR.V2
             embolus.BeginChase();
             Prompt(xrHint, pcHint);
             float idle = 0; bool hinted = false;
-            System.Action onMissed = () => Hud.Toast("Мимо! Наведи на сгусток в красном кольце", Bvr2Style.Danger, 1.4f);
-            embolus.OnMissed += onMissed;
-            bool caughtSaid = false;
-            System.Action onCaught = () => { if (!caughtSaid) { caughtSaid = true; Prof.Say("Держу! Ввожу тромболитик — не отпускай луч!", Mood.Serious); } };
-            System.Action onEscaped = () => { Hud.Toast("Вырвался! Лови снова", Bvr2Style.Danger, 1.6f); caughtSaid = false; };
-            embolus.OnCaught += onCaught; embolus.OnEscaped += onEscaped;
+            embolus.OnMissed += MissedEmbolus;
+            embolus.OnCaught += CaughtEmbolus;
+            embolus.OnEscaped += EscapedEmbolus;
             while (true)
             {
                 if (embolus.Current == Bvr2Embolus.State.Dissolved) break;
@@ -432,11 +431,11 @@ namespace BiologyVR.V2
                 float left = Mathf.Max(0, narrowS - embolus.S);
                 Hud.SetCompass(embolus.transform.position, "эмбол");
                 // nobody is catching it: say once more what to do
-                idle = embolus.Current == Bvr2Embolus.State.Drifting && embolus.CatchProgress < 0.05f ? idle + Time.unscaledDeltaTime : 0f;
+                idle = embolus.Current == Bvr2Embolus.State.Drifting && embolus.CatchProgress < 0.05f ? idle + Time.deltaTime : 0f;
                 if (idle > 6f && !hinted) { hinted = true; Prof.Say("Подплыви ближе и направь BioTool прямо на сгусток. Луч сам притянется — держи курок.", Mood.Serious); }
                 if (embolus.Current == Bvr2Embolus.State.Caught) Hud.SetObjective(embolus.Grabbed ? $"Держи его в руке! Растворение {Mathf.RoundToInt(embolus.Lysis * 100)} %" : $"Держи луч! Растворение {Mathf.RoundToInt(embolus.Lysis * 100)} %  ·  до узкой ветви {left:0} м");
                 else Hud.SetObjective($"Поймай эмбол лучом!  Захват {Mathf.RoundToInt(embolus.CatchProgress * 100)} %  ·  до узкой ветви {left:0} м");
-                game.environment.alarm = Mathf.Lerp(game.environment.alarm, Mathf.Lerp(0.8f, 0.25f, left / Mathf.Max(1f, narrowS - launchS)), Time.unscaledDeltaTime);
+                game.environment.alarm = Mathf.Lerp(game.environment.alarm, Mathf.Lerp(0.8f, 0.25f, left / Mathf.Max(1f, narrowS - launchS)), Time.deltaTime);
                 if (autoplay)
                 {
                     if (Vector3.Distance(game.Head, embolus.transform.position) > 6f)
@@ -449,7 +448,7 @@ namespace BiologyVR.V2
                 yield return null;
             }
             embolus.forceAim = false;
-            embolus.OnCaught -= onCaught; embolus.OnEscaped -= onEscaped; embolus.OnMissed -= onMissed;
+            StopChaseFeedback();
             CatchDistanceLeft = Mathf.Clamp01((narrowS - embolus.S) / Mathf.Max(1f, narrowS - launchS));
             Hud.SetCompass(null, null); NoPrompt();
             game.bioTool.locked = false;
@@ -457,7 +456,7 @@ namespace BiologyVR.V2
             game.Reveal("lysis", game.Head + game.rig.head.transform.forward * 2f);
             yield return WaitKnowledge();
             // the thrombolytic reaches the thrombus on the tear too
-            for (float k = 0; k < 1f; k += Time.unscaledDeltaTime / 3f) { thrombus.dissolve = k; game.environment.alarm = Mathf.Lerp(game.environment.alarm, 0, k); yield return null; }
+            for (float k = 0; k < 1f; k += Time.deltaTime / 3f) { thrombus.dissolve = k; game.environment.alarm = Mathf.Lerp(game.environment.alarm, 0, k); yield return null; }
             thrombus.gameObject.SetActive(false);
             if (!game.codex.Has("ischemia"))
             {
@@ -466,6 +465,30 @@ namespace BiologyVR.V2
                 yield return WaitKnowledge();
             }
             yield return Say("Кровоток восстановлен. Посмотри на запястье — всё снова в зелёной зоне.", Mood.Smile);
+        }
+
+        void MissedEmbolus() => Hud.Toast("Мимо! Наведи на сгусток в красном кольце", Bvr2Style.Danger, 1.4f);
+
+        void CaughtEmbolus()
+        {
+            if (catchAnnounced) return;
+            catchAnnounced = true;
+            Prof.Say("Держу! Ввожу тромболитик — не отпускай луч!", Mood.Serious);
+        }
+
+        void EscapedEmbolus()
+        {
+            catchAnnounced = false;
+            Hud.Toast("Вырвался! Лови снова", Bvr2Style.Danger, 1.6f);
+        }
+
+        void StopChaseFeedback()
+        {
+            catchAnnounced = false;
+            if (!embolus) return;
+            embolus.OnMissed -= MissedEmbolus;
+            embolus.OnCaught -= CaughtEmbolus;
+            embolus.OnEscaped -= EscapedEmbolus;
         }
 
         IEnumerator Occlusion()

@@ -62,7 +62,14 @@ namespace BiologyVR.V2
         void Hook()
         {
             if (hooked || !wound) return; hooked = true;
-            wound.OnTorn += p => { if (!Running) return; Torn++; Prof.Say(Torn == 1 ? "Сорвало! В центре пробке не за что держаться — сначала закрой края." : "Опять сорвало: сначала края, потом середина.", Mood.Surprised); };
+            wound.OnTorn += p =>
+            {
+                if (!Running) return;
+                Torn++;
+                if (Torn == 1 && Prof.Busy)
+                    Hud.Toast("Сначала закрой края разрыва, затем середину", Bvr2Style.Danger, 3f);
+                Prof.Bark(Torn == 1 ? "Сорвало! В центре пробке не за что держаться — сначала закрой края." : "Опять сорвало: сначала края, потом середина.", Reaction.Wince);
+            };
             if (game.factor) game.factor.OnStray += p => { if (!Running) return; StraysMade++; if (StraysMade == 1) Prof.Say("Фактор попал на здоровую стенку — там тоже растёт сгусток. Это уже тромб! Потом придётся убрать.", Mood.Serious); };
         }
 
@@ -143,7 +150,7 @@ namespace BiologyVR.V2
             if (autoplay) Arrive(wound.s - 9f, 0.4f);
             while (Vector3.Distance(game.Head, wound.Centre) > 15f)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.deltaTime;
                 if (t > 8f) Hud.SetCompass(wound.Centre, "утечка");
                 yield return null;
             }
@@ -162,7 +169,7 @@ namespace BiologyVR.V2
             }
             wound.pullPlayer = false;
             Hud.SetCompass(null, null); NoPrompt();
-            for (float w = 0; w < 0.8f && !autoplay; w += Time.unscaledDeltaTime) yield return null;
+            for (float w = 0; w < 0.8f && !autoplay; w += Time.deltaTime) yield return null;
             anchorPad.gameObject.SetActive(false); // the player keeps hanging there; the beacon would only block the view
             if (autoplay) game.rig.LookAt(wound.Centre);
             // scan the tear
@@ -199,7 +206,7 @@ namespace BiologyVR.V2
             while (held < (autoplay ? 0.3f : 1.5f))
             {
                 if (autoplay) f.SetFactor(0.72f);
-                if (f.Effective <= 0.8f) held += Time.unscaledDeltaTime;
+                if (f.Effective <= 0.8f) held += Time.deltaTime;
                 Hud.SetObjective($"Спазм сосуда  ·  просвет {Mathf.RoundToInt(f.Effective * 100)} %  ·  утечка {Mathf.RoundToInt(wound.Leak * Mathf.Clamp(game.organism.fieldConductance, 0.15f, 1.5f) * 100)} %");
                 yield return null;
             }
@@ -295,7 +302,7 @@ namespace BiologyVR.V2
                 if (game.input.ToolDown) pick = Aimed();
                 if (autoplay)
                 {
-                    autoT += Time.unscaledDeltaTime;
+                    autoT += Time.deltaTime;
                     if (autoT > 0.35f) { autoT = 0; pick = !autoMistake ? NodeOf(1) : NodeOf(next); autoMistake = true; }
                 }
                 if (pick != null && !pick.lit)
@@ -312,7 +319,7 @@ namespace BiologyVR.V2
                         CascadeMistakes++; next = 0; foreach (var n in nodes) n.lit = false;
                         game.sound.Play("SFX_Error", 0.8f);
                         game.fx.Burst(pick.t.position, Bvr2Style.Danger, 16, 1f, 0.03f, 0.5f);
-                        Prof.Say("Не тот порядок — каскад рассыпался. Всё начинается с тромбопластина.", Mood.Serious);
+                        Prof.Bark("Не тот порядок — каскад рассыпался. Всё начинается с тромбопластина.", Reaction.Think);
                     }
                 }
                 UpdateNodes();
@@ -324,7 +331,7 @@ namespace BiologyVR.V2
             game.sound.Play("SFX_Success_Step", 0.9f);
             // fibrinogen turns into fibrin threads around the plug
             game.fx.Burst(wound.Centre, new Color(1f, 0.92f, 0.6f), 40, 2f, 0.04f, 0.9f);
-            for (float t = 0; t < (autoplay ? 0.1f : 0.8f); t += Time.unscaledDeltaTime) { UpdateNodes(); yield return null; }
+            for (float t = 0; t < (autoplay ? 0.1f : 0.8f); t += Time.deltaTime) { UpdateNodes(); yield return null; }
             if (nodesRoot) Destroy(nodesRoot.gameObject);
             nodes.Clear();
             Bvr2Environment.Current?.SetFocus(false); game.blood.ClearFocus();
@@ -414,7 +421,7 @@ namespace BiologyVR.V2
             {
                 Hud.SetObjective($"Прошей пробку фибрином: {Mathf.RoundToInt(Mathf.Clamp01(wound.FibrinProgress) * 100)} %  ·  нитей {wound.FibrinThreads}");
                 if (game.abilities.Current != Bvr2Abilities.Mode.Factor) AbilityNudge("B — включить Фактор", "Q — включить Фактор");
-                if (autoplay) { autoT += Time.unscaledDeltaTime; if (autoT > 0.15f) { autoT = 0; autoN++; fac.Lay(Mathf.Sin(autoN * 1.7f) * 0.7f, Mathf.Sin(autoN * 2.9f + 1f) * 0.7f); } }
+                if (autoplay) { autoT += Time.deltaTime; if (autoT > 0.15f) { autoT = 0; autoN++; fac.Lay(Mathf.Sin(autoN * 1.7f) * 0.7f, Mathf.Sin(autoN * 2.9f + 1f) * 0.7f); } }
                 if (ShockNow) { yield return Rollback(startVolume); wound.ClearFibrin(); }
                 yield return null;
             }
@@ -423,7 +430,7 @@ namespace BiologyVR.V2
             Prompt("Отпусти курок — достаточно", "Отпусти ЛКМ — достаточно");
             Hud.SetObjective("Пробка прошита — достаточно!");
             if (autoplay) fac.Lay(0.1f, -0.2f);
-            for (float t = 0; t < 1.6f; t += Time.unscaledDeltaTime) { if (t > 0.4f && !game.input.Tool) break; yield return null; }
+            for (float t = 0; t < 1.6f; t += Time.deltaTime) { if (t > 0.4f && !game.input.Tool) break; yield return null; }
             fac.OnStitch -= onStitch;
             fac.stitchMode = false; game.abilities.SetMode(Bvr2Abilities.Mode.Attract, false);
             NoPrompt();
@@ -448,7 +455,7 @@ namespace BiologyVR.V2
                 if (game.abilities.Current != Bvr2Abilities.Mode.Impulse) AbilityNudge("B — включить Импульс", "Q — включить Импульс");
                 if (autoplay && near)
                 {
-                    autoT += Time.unscaledDeltaTime;
+                    autoT += Time.deltaTime;
                     if (autoT > 0.45f) { autoT = 0; game.rig.LookAt(near.transform.position); var tip = game.impulse.tip ? game.impulse.tip.position : game.rig.rightHand.position; game.impulse.Fire((near.transform.position - tip).normalized); }
                 }
                 yield return null;
@@ -477,11 +484,11 @@ namespace BiologyVR.V2
             float t = 0, autoT = 0;
             while (Imm.AliveDebris > 0)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.deltaTime;
                 Hud.SetObjective($"Наведи макрофагов на обломки: осталось {Imm.AliveDebris}");
                 var near = Imm.NearestVirus(game.Head, 40f, false);
                 Hud.SetCompass(near && Vector3.Angle(game.rig.head.transform.forward, near.transform.position - game.Head) > 35f ? near.transform.position : (Vector3?)null, "обломки");
-                if ((autoplay || t > 40f) && near) { autoT += Time.unscaledDeltaTime; if (autoT > 0.8f) { autoT = 0; Imm.Signal(near.transform.position, Imm.OnTheBeat); } }
+                if ((autoplay || t > 40f) && near) { autoT += Time.deltaTime; if (autoT > 0.8f) { autoT = 0; Imm.Signal(near.transform.position, Imm.OnTheBeat); } }
                 if (t > 70f) foreach (var v in Imm.viruses) if (v.debris && v.gameObject.activeSelf && v.Alive) v.Kill(false);
                 yield return null;
             }
@@ -496,7 +503,7 @@ namespace BiologyVR.V2
             game.organism.refillRate = 1.5f; game.organism.stressDrive = 0;
             Prof.Say("Стенка зарастает: клетки делятся и закрывают разрыв, а ненужный фибрин растворяется.", Mood.Smile);
             float dur = autoplay ? 0.6f : 6f;
-            for (float k = 0; k < 1f; k += Time.unscaledDeltaTime / dur)
+            for (float k = 0; k < 1f; k += Time.deltaTime / dur)
             {
                 wound.Heal(Mathf.SmoothStep(0, 1, k));
                 game.field.scenarioFactor = Mathf.Lerp(0.85f, 1f, k);

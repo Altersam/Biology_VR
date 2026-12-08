@@ -15,6 +15,11 @@ namespace BiologyVR.V2
         // ---------------- progress ----------------
         public static bool Done(int chapter) => PlayerPrefs.GetInt(P + "done." + chapter, 0) == 1;
         public static int Stars(int chapter) => PlayerPrefs.GetInt(P + "stars." + chapter, 0);
+        internal static string LearnedEntries
+        {
+            get => PlayerPrefs.GetString(P + "knowledge", "");
+            set { PlayerPrefs.SetString(P + "knowledge", value); PlayerPrefs.Save(); }
+        }
         /// <summary>The last chapter started (−1: never played).</summary>
         public static int Last => PlayerPrefs.GetInt(P + "last", -1);
         public static bool HasProgress => Last >= 0;
@@ -44,7 +49,7 @@ namespace BiologyVR.V2
         public static void ResetProgress()
         {
             for (int c = 0; c <= MaxChapter; c++) { PlayerPrefs.DeleteKey(P + "done." + c); PlayerPrefs.DeleteKey(P + "stars." + c); }
-            PlayerPrefs.DeleteKey(P + "last"); PlayerPrefs.Save();
+            PlayerPrefs.DeleteKey(P + "last"); PlayerPrefs.DeleteKey(P + "knowledge"); PlayerPrefs.Save();
         }
 
         // ---------------- settings ----------------
@@ -59,8 +64,9 @@ namespace BiologyVR.V2
         public static void Apply(Bvr2Game game)
         {
             if (!game) return;
-            if (game.sound) { game.sound.master = Master; game.sound.musicVolume = 0.42f * Music; }
-            if (game.professor && game.professor.voiceSource) game.professor.voiceSource.volume = Master * Voice;
+            AudioListener.volume = Master;
+            if (game.sound) game.sound.musicVolume = 0.42f * Music;
+            if (game.professor && game.professor.voiceSource) game.professor.voiceSource.volume = Voice;
             if (game.hud) game.hud.subtitles = Subtitles;
             if (game.rig) { game.rig.snapDegrees = Snap; game.rig.comfortVignette = Vignette; }
         }

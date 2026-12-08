@@ -75,15 +75,19 @@ namespace BiologyVR.V2
             else hud?.Toast(e.title, e.color, 1.4f);
         }
 
+        int pendingKnowledge;
+
         IEnumerator Knowledge(Bvr2Codex.Entry e, Vector3 at)
         {
-            while (diorama.Showing) yield return null;
-            professor?.Interrupt();
+            pendingKnowledge++;
+            while (diorama.Showing || (professor && professor.Busy) || Bvr2Pause.Active) yield return null;
             professor?.React(Reaction.Wow);
             professor?.Say(e.line, Mood.Smile);
             var show = StartCoroutine(diorama.Show(e, at));
             professor?.Present(diorama.Anchor, diorama.duration, diorama.PresenterSide);
             yield return show;
+            while (professor && professor.Busy) yield return null;
+            pendingKnowledge--;
         }
 
         /// <summary>Discover an entry without scanning (an observed event) and show it.</summary>
@@ -96,10 +100,10 @@ namespace BiologyVR.V2
         }
 
         /// <summary>Stops any knowledge moment in progress (used when a chapter restarts).</summary>
-        public void CancelKnowledge() { StopAllCoroutines(); if (diorama) diorama.Cleanup(); }
+        public void CancelKnowledge() { StopAllCoroutines(); pendingKnowledge = 0; if (diorama) diorama.Cleanup(); }
 
         public float PlayerS => swimmer ? swimmer.S : 0;
         public Vector3 Head => rig && rig.head ? rig.head.transform.position : transform.position;
-        public bool KnowledgeBusy => diorama && diorama.Showing;
+        public bool KnowledgeBusy => pendingKnowledge > 0 || (diorama && diorama.Showing);
     }
 }

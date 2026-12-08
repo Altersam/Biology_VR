@@ -24,7 +24,7 @@ namespace BiologyVR.V2
         public Transform stage; public Transform stand; public Transform panelSpot;
         public Transform[] spinners; public float[] spinSpeeds;
         public Material laserMaterial;
-        public const string Version = "0.25.0";
+        public const string Version = "0.26.0";
 
         public enum Page { None, Title, Main, Chapters, Settings, About, ConfirmExit, ConfirmReset, Pause }
         public Page Current { get; private set; } = Page.None;
@@ -166,7 +166,7 @@ namespace BiologyVR.V2
                 case Page.Settings: BuildSettings(); break;
                 case Page.About: BuildAbout(); break;
                 case Page.ConfirmExit: BuildConfirm("Выйти из игры?", "Прогресс глав и настройки сохранены.", "Выйти", Quit, "Остаться", () => Show(Page.Main)); break;
-                case Page.ConfirmReset: BuildConfirm("Сбросить прогресс?", "Пройденные главы и звёзды будут стёрты. Настройки останутся.", "Сбросить", () => { Bvr2Save.ResetProgress(); game.sound?.Play("SFX_Release", 0.7f); Show(Page.Settings); }, "Отмена", () => Show(Page.Settings)); break;
+                case Page.ConfirmReset: BuildConfirm("Сбросить прогресс?", "Будут стёрты результаты глав, звёзды и открытия в справочнике.", "Сбросить", () => { game.campaign.ResetProgress(); game.sound?.Play("SFX_Release", 0.7f); Show(Page.Settings); }, "Отмена", () => Show(Page.Settings)); break;
                 case Page.Pause: BuildPause(); break;
             }
             reticle = Bvr2Ui.Panel(canvas, new Color(1f, 1f, 1f, 0.9f), "Reticle", Bvr2Ui.Dot);

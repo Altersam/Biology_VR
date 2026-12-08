@@ -75,8 +75,15 @@ namespace BiologyVR.V2
         public void RestartCurrent()
         {
             if (!Current) return;
-            if (game.codex) game.codex.ResetChapter(Current.Number);
             StartChapter(Current.Number);
+        }
+
+        public void ResetProgress()
+        {
+            if (Current) ToMainMenu();
+            foreach (var c in chapters) if (c) c.ClearResult();
+            if (game.codex) game.codex.ResetFound();
+            Bvr2Save.ResetProgress();
         }
     }
 }

@@ -21,6 +21,7 @@ namespace BiologyVR.V2
         public string Step { get; protected set; } = "";
         public bool Finished { get; protected set; }
         public bool Running => run != null;
+        public bool InstructionActive { get; private set; }
         public int Stars { get; protected set; }
         public int CorrectPredictions { get; protected set; }
         public virtual string StatusLine => $"ch{Number} beat {Beat} · {Step} · s={game?.PlayerS:F0} · flow={game?.organism?.LocalFlow:F2} · stars {Stars}";
@@ -41,16 +42,22 @@ namespace BiologyVR.V2
         public void Restart(int beat)
         {
             StopAllCoroutines();
+            InstructionActive = false;
             game.scanner.BeginObjective();
-            startBeat = beat; Finished = false;
+            startBeat = beat;
+            ClearResult();
+            if (game.codex) game.codex.BeginChapter(Number, !autoplay && beat == 0);
             run = StartCoroutine(RunWrapper());
         }
+
+        internal void ClearResult() { Finished = false; Stars = 0; CorrectPredictions = 0; }
 
         /// <summary>Stop and tidy up (switching to another chapter).</summary>
         public void Stop()
         {
             if (run != null) StopCoroutine(run);
             game.scanner.BeginObjective();
+            InstructionActive = false;
             run = null; StopAllCoroutines(); ResetProps(); Beat = -1; Step = "";
         }
 
@@ -109,13 +116,22 @@ namespace BiologyVR.V2
 
         protected IEnumerator Say(string text, Mood m = Mood.Neutral)
         {
+            InstructionActive = true;
             Prof.Say(text, m);
-            if (autoplay) { yield return new WaitForSecondsRealtime(0.15f); Prof.Interrupt(); yield break; }
-            yield return null;
-            while (Prof.Busy || Bvr2Pause.Active) yield return null;
+            if (autoplay)
+            {
+                yield return new WaitForSeconds(0.15f);
+                Prof.Interrupt();
+            }
+            else
+            {
+                yield return null;
+                while (Prof.Busy || Bvr2Pause.Active) yield return null;
+            }
+            InstructionActive = false;
         }
 
-        protected IEnumerator Wait(float seconds) { float t = 0; while (t < (autoplay ? Mathf.Min(seconds, 0.2f) : seconds)) { if (!Bvr2Pause.Active) t += Time.unscaledDeltaTime; yield return null; } }
+        protected IEnumerator Wait(float seconds) { float t = 0; while (t < (autoplay ? Mathf.Min(seconds, 0.2f) : seconds)) { t += Time.deltaTime; yield return null; } }
 
         protected IEnumerator WaitKnowledge() { yield return null; while (game.KnowledgeBusy || (Prof.Busy && !autoplay) || Bvr2Pause.Active) yield return null; }
 
@@ -173,13 +189,13 @@ namespace BiologyVR.V2
 
         protected IEnumerator BoardIn(Transform root)
         {
-            for (float k = 0; k < 1f && root; k += Time.unscaledDeltaTime / 0.35f) { root.localScale = Vector3.one * Mathf.SmoothStep(0.01f, 1f, k); yield return null; }
+            for (float k = 0; k < 1f && root; k += Time.deltaTime / 0.35f) { root.localScale = Vector3.one * Mathf.SmoothStep(0.01f, 1f, k); yield return null; }
             if (root) root.localScale = Vector3.one;
         }
 
         protected IEnumerator BoardOut(Transform root)
         {
-            for (float k = 0; k < 1f && root; k += Time.unscaledDeltaTime / 0.3f) { root.localScale = Vector3.one * Mathf.Lerp(1f, 0.01f, k); yield return null; }
+            for (float k = 0; k < 1f && root; k += Time.deltaTime / 0.3f) { root.localScale = Vector3.one * Mathf.Lerp(1f, 0.01f, k); yield return null; }
             if (root) root.gameObject.SetActive(false);
             Hud.TopHidden = false; Bvr2Environment.Current?.SetFocus(false); game.blood.ClearFocus();
         }
@@ -188,7 +204,7 @@ namespace BiologyVR.V2
         protected IEnumerator WaitContinue(float timeout = 30f)
         {
             Prompt("Курок — продолжить", "ЛКМ — продолжить");
-            for (float t = 0; t < timeout && !autoplay; t += Bvr2Pause.Active ? 0f : Time.unscaledDeltaTime) { if (t > 1.2f && game.input.ToolDown) break; yield return null; }
+            for (float t = 0; t < timeout && !autoplay; t += Time.deltaTime) { if (t > 1.2f && game.input.ToolDown) break; yield return null; }
             NoPrompt();
         }
 
@@ -202,7 +218,7 @@ namespace BiologyVR.V2
             int choice = game.question.LastChoice - (hasNext ? 1 : 0);
             if (game.question.LastChoice < 0) yield break;
             if (choice < 0) onNextChapter();
-            else if (choice == 0) { game.codex.ResetChapter(Number); CorrectPredictions = 0; Restart(0); }
+            else if (choice == 0) Restart(0);
             else if (choice == 1) { Objective("Свободное плавание"); game.scanner.BeginFreeSwim(Number); Prof.Say(freeSwimLine, Mood.Smile); }
             else if (game.campaign) game.campaign.ToMainMenu();
         }

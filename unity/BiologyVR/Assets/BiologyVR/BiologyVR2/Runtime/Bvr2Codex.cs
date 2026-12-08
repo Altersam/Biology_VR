@@ -17,16 +17,30 @@ namespace BiologyVR.V2
 
         public readonly List<Entry> entries = new List<Entry>();
         readonly HashSet<string> found = new HashSet<string>();
+        readonly HashSet<string> learned = new HashSet<string>();
+        bool recordDiscoveries;
         public event Action<Entry> OnDiscovered;
-        public int FoundCount => found.Count;
+        public int FoundCount
+        {
+            get { int n = 0; foreach (var e in entries) if (found.Contains(e.id) || learned.Contains(e.id)) n++; return n; }
+        }
         public int CountIn(int chapter) { int n = 0; foreach (var e in entries) if (e.chapter == chapter) n++; return n; }
         public int FoundIn(int chapter) { int n = 0; foreach (var e in entries) if (e.chapter == chapter && found.Contains(e.id)) n++; return n; }
-        /// <summary>Forget one chapter's entries (replaying that chapter).</summary>
-        public void ResetChapter(int chapter) { foreach (var e in entries) if (e.chapter == chapter) found.Remove(e.id); }
+        /// <summary>Story objectives have to be performed again on every chapter attempt.</summary>
+        public void BeginChapter(int chapter, bool saveDiscoveries)
+        {
+            recordDiscoveries = saveDiscoveries;
+            foreach (var e in entries) if (e.chapter == chapter) found.Remove(e.id);
+        }
         int addingChapter = 1;
         public bool Has(string id) => found.Contains(id);
 
-        void Awake() { Fill(); }
+        void Awake()
+        {
+            Fill();
+            foreach (var id in Bvr2Save.LearnedEntries.Split(','))
+                if (Get(id) != null) learned.Add(id);
+        }
 
         public Entry Get(string id) { foreach (var e in entries) if (e.id == id) return e; return null; }
 
@@ -34,10 +48,12 @@ namespace BiologyVR.V2
         public bool Discover(string id)
         {
             var e = Get(id); if (e == null || !found.Add(id)) return false;
+            if (recordDiscoveries && learned.Add(id))
+                Bvr2Save.LearnedEntries = string.Join(",", learned);
             OnDiscovered?.Invoke(e); return true;
         }
 
-        public void ResetFound() => found.Clear();
+        public void ResetFound() { found.Clear(); learned.Clear(); recordDiscoveries = false; }
         /// <summary>Debug: forget one entry so it can be revealed again.</summary>
         public void Forget(string id) => found.Remove(id);
 

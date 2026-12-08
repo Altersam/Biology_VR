@@ -69,7 +69,12 @@ namespace BiologyVR.V2
             game.field.unlocked = true;
             game.sound.Mood("calm");
             if (startBeat <= 0) yield return Intro();
-            else { Arrive(startBeat >= 3 ? SensorS[3] - 10f : startS); Prof.Appear(true); }
+            else
+            {
+                if (startBeat >= 3) Read = sensors.Count;
+                Arrive(startBeat >= 3 ? SensorS[5] : startBeat == 2 ? SensorS[3] - 10f : startS);
+                Prof.Appear(true);
+            }
             if (startBeat <= 1) yield return SensorsA();
             if (startBeat <= 2) yield return SensorsB();
             if (startBeat <= 3) yield return Exit();
@@ -135,7 +140,7 @@ namespace BiologyVR.V2
             game.sound.Play("BVR2_Gate", 0.8f, 1f + Read * 0.06f);
             Bvr2Haptics.Both(0.35f, 0.08f);
             ShowReadout(i);
-            for (float t = 0; t < (autoplay ? 0.1f : 1.4f); t += Time.unscaledDeltaTime) yield return null;
+            for (float t = 0; t < (autoplay ? 0.1f : 1.4f); t += Time.deltaTime) yield return null;
         }
 
         /// <summary>A small panel in front of the player with the reading (stays a few seconds, then fades).</summary>
@@ -169,9 +174,9 @@ namespace BiologyVR.V2
 
         IEnumerator FadeReadout(Transform root, float hold)
         {
-            for (float k = 0; k < 1f && root; k += Time.unscaledDeltaTime / 0.25f) { root.localScale = Vector3.one * Mathf.SmoothStep(0.2f, 1f, k); yield return null; }
-            for (float t = 0; t < hold && root; t += Time.unscaledDeltaTime) yield return null;
-            for (float k = 0; k < 1f && root; k += Time.unscaledDeltaTime / 0.3f) { root.localScale = Vector3.one * Mathf.Lerp(1f, 0.01f, k); yield return null; }
+            for (float k = 0; k < 1f && root; k += Time.deltaTime / 0.25f) { root.localScale = Vector3.one * Mathf.SmoothStep(0.2f, 1f, k); yield return null; }
+            for (float t = 0; t < hold && root; t += Time.deltaTime) yield return null;
+            for (float k = 0; k < 1f && root; k += Time.deltaTime / 0.3f) { root.localScale = Vector3.one * Mathf.Lerp(1f, 0.01f, k); yield return null; }
             if (root) { panels.Remove(root); Destroy(root.gameObject); }
         }
 
@@ -190,13 +195,13 @@ namespace BiologyVR.V2
             while (held < (autoplay ? 0.6f : 5f))
             {
                 if (autoplay) { f.SetFactor(0.7f); f.debugGrab = true; }
-                if (f.Effective <= 0.82f) held += Time.unscaledDeltaTime * (autoplay ? 8f : 1f);
+                if (f.Effective <= 0.82f) held += Time.deltaTime * (autoplay ? 8f : 1f);
                 FeedbackHrDrop = Mathf.Max(FeedbackHrDrop, hr0 - o.heartRate);
                 Hud.SetObjective($"Сожми сосуд  ·  давление {o.PressureText} (было {Mathf.RoundToInt(sys0)})  ·  пульс {Mathf.RoundToInt(o.heartRate)} (было {Mathf.RoundToInt(hr0)})");
                 yield return null;
             }
             // let the reflex play out a little longer, then show it
-            for (float t = 0; t < (autoplay ? 0.2f : 2.5f); t += Time.unscaledDeltaTime)
+            for (float t = 0; t < (autoplay ? 0.2f : 2.5f); t += Time.deltaTime)
             {
                 FeedbackHrDrop = Mathf.Max(FeedbackHrDrop, hr0 - o.heartRate);
                 Hud.SetObjective($"Давление {o.PressureText}  ·  пульс {Mathf.RoundToInt(o.heartRate)} (было {Mathf.RoundToInt(hr0)})");
@@ -228,7 +233,7 @@ namespace BiologyVR.V2
             Hud.SetCompass(null, null);
             game.sound.Play("BVR2_Victory", 0.9f);
             game.rig.Fade(Color.white, 1f, 2.5f);
-            for (float t = 0; t < (autoplay ? 0.1f : 1.2f); t += Time.unscaledDeltaTime) yield return null;
+            for (float t = 0; t < (autoplay ? 0.1f : 1.2f); t += Time.deltaTime) yield return null;
             Hud.Title("МИССИЯ ВЫПОЛНЕНА", "пациент здоров", 3.5f);
             game.rig.FadeTo(Color.white, 0f, 0.8f);
         }

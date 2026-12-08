@@ -12,6 +12,7 @@ namespace BiologyVR.V2
         public bool passed, isNext;
         public event Action<Bvr2Gate> OnPassed;
         Vector3 lastHead;
+        bool resetAfterPause;
         MaterialPropertyBlock mpb;
 
         void Awake() { mpb = new MaterialPropertyBlock(); }
@@ -19,6 +20,7 @@ namespace BiologyVR.V2
         public void Open(Bvr2Game game, float plannedS, float offset, float angle)
         {
             passed = false;
+            resetAfterPause = false;
             Place(game, Mathf.Max(plannedS, game.PlayerS + 8f), offset, angle);
             isNext = true;
             gameObject.SetActive(true);
@@ -53,6 +55,17 @@ namespace BiologyVR.V2
         public void Track(Vector3 head)
         {
             if (!isNext || passed || !isActiveAndEnabled) return;
+            if (Bvr2Pause.Active)
+            {
+                resetAfterPause = true;
+                return;
+            }
+            if (resetAfterPause)
+            {
+                lastHead = head;
+                resetAfterPause = false;
+                return;
+            }
             var from = transform.InverseTransformPoint(lastHead);
             var to = transform.InverseTransformPoint(head);
             lastHead = head;

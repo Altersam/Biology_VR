@@ -42,6 +42,8 @@ namespace BiologyVR.V2
         // ---- menus (Bvr2MainMenu) ----
         /// <summary>While a menu is open the game sees no buttons and no movement; the menu reads the Ui* values.</summary>
         public bool Captured;
+        public bool QuestionConfirmDown { get; private set; }
+        bool waitForCardTriggerRelease;
         /// <summary>Confirm: either trigger, Enter / Space; UiHandLeft tells which trigger (the pointer follows that hand).</summary>
         public bool UiClickDown { get; private set; }
         public bool UiHandLeft { get; private set; }
@@ -140,14 +142,30 @@ namespace BiologyVR.V2
                 navArmed = false;
             }
             if (nav.magnitude < 0.3f) navArmed = true;
-            if (Captured)
+            var game = Bvr2Game.Instance;
+            bool questionOpen = game && game.question && game.question.Showing;
+            QuestionConfirmDown = questionOpen && !Captured && ToolDown;
+            bool knowledge = game && game.KnowledgeBusy;
+            var chapter = game && game.campaign ? game.campaign.Current : null;
+            if (questionOpen || knowledge) waitForCardTriggerRelease = UiTriggerHeld;
+            else if (!UiTriggerHeld) waitForCardTriggerRelease = false;
+            if (Captured || questionOpen)
             {
-                Move = Vector2.zero; Vertical = 0; Boost = BoostDown = false; Scan = ScanDown = false;
-                Tool = ToolDown = ToolUp = false; AnchorDown = false; GripL = GripR = false; AbilityDown = false; field = 0;
+                Move = Vector2.zero; Vertical = 0; Boost = BoostDown = false;
+            }
+            if (Captured || questionOpen || knowledge || (chapter && chapter.InstructionActive))
+            {
+                Scan = ScanDown = Tool = ToolDown = ToolUp = false;
+                AnchorDown = GripL = GripR = AbilityDown = false;
+                field = 0;
+            }
+            else if (waitForCardTriggerRelease)
+            {
+                Scan = ScanDown = Tool = ToolDown = ToolUp = false;
             }
             FieldDelta = field;
             SnapTurn = 0;
-            if (IsXR)
+            if (IsXR && !Captured && !questionOpen)
             {
                 if (Mathf.Abs(r.x) > 0.7f && snapArmed) { SnapTurn = r.x > 0 ? 1 : -1; snapArmed = false; }
                 if (Mathf.Abs(r.x) < 0.3f) snapArmed = true;

@@ -25,8 +25,11 @@ namespace BiologyVR.V2
             var s = go.AddComponent<AudioSource>(); s.loop = loop; s.playOnAwake = false; s.spatialBlend = spatial; s.dopplerLevel = 0; return s;
         }
 
+        float previousListenerVolume;
+
         void Awake()
         {
+            previousListenerVolume = AudioListener.volume;
             foreach (var c in clips) if (c) byName[c.name] = c;
             foreach (var c in Resources.LoadAll<AudioClip>("Chapter5Audio/Effects")) byName[c.name] = c;
             heart = Make("Heart", false); flow = Make("Flow", true); thrust = Make("Thrust", true); ambience = Make("Ambience", true); scan = Make("Scan", true); field = Make("Field", true);
@@ -47,7 +50,11 @@ namespace BiologyVR.V2
             Mood("calm");
         }
 
-        void OnDestroy() { if (organism) organism.OnBeat -= Beat; }
+        void OnDestroy()
+        {
+            if (organism) organism.OnBeat -= Beat;
+            AudioListener.volume = previousListenerVolume;
+        }
 
         void Beat()
         {

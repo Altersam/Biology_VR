@@ -189,7 +189,17 @@ namespace BiologyVR.V2
         void Update()
         {
             if (!Active) return;
-            float dt = Bvr2Time.Delta; if (Bvr2Pause.Active) dt = 0;
+            if (Bvr2Pause.Active)
+            {
+                foreach (var blade in blades)
+                {
+                    if (blade == null) continue;
+                    blade.hasPrev = false;
+                    if (blade.trail) blade.trail.emitting = false;
+                }
+                return;
+            }
+            float dt = Bvr2Time.Delta;
             Clock += dt;
             float travel = leadBeats * BeatLength, speed = spawnDistance / travel;
             // spawn

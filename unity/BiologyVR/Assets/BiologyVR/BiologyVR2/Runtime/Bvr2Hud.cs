@@ -239,8 +239,7 @@ namespace BiologyVR.V2
         public void Say(string who, string text, float seconds)
         {
             J("SAY", text); LastLine = text; if (!subtitle) return;
-            if (!subtitles) return;
-            speaker.text = who.ToUpperInvariant(); subtitle.text = text; subtitleUntil = Time.unscaledTime + seconds; subtitleGroup.alpha = 1;
+            speaker.text = who.ToUpperInvariant(); subtitle.text = text; subtitleUntil = Time.unscaledTime + seconds; subtitleGroup.alpha = subtitles ? 1f : 0f;
         }
         public void ClearSubtitle() { subtitleUntil = 0; }
         float promptPulseUntil;
@@ -260,7 +259,7 @@ namespace BiologyVR.V2
         float compassPulseUntil;
         public void PulseCompass(float seconds) { compassPulseUntil = Time.unscaledTime + seconds; }
         public void SetCounters(string knowledge, string samples) { if (knowledgeText) { knowledgeText.text = knowledge; samplesText.text = samples; } }
-        public bool SubtitleVisible => Time.unscaledTime < subtitleUntil;
+        public bool SubtitleVisible => subtitles && Time.unscaledTime < subtitleUntil;
 
         void LateUpdate()
         {
@@ -282,7 +281,7 @@ namespace BiologyVR.V2
             }
             visor.rotation = Quaternion.LookRotation(visorForward, rig.IsXR ? Vector3.up : head.up);
 
-            subtitleGroup.alpha = Mathf.MoveTowards(subtitleGroup.alpha, Time.unscaledTime < subtitleUntil ? 1 : 0, dt * 3f);
+            subtitleGroup.alpha = Mathf.MoveTowards(subtitleGroup.alpha, SubtitleVisible ? 1 : 0, dt * 3f);
             // in battle layouts (top bar hidden) the subtitles move up out of the play area
             subtitleRect.anchoredPosition = new Vector2(0, TopHidden ? 452f : -300f);
             toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, Time.unscaledTime < toastUntil ? 1 : 0, dt * 2.5f);

@@ -93,7 +93,7 @@ namespace BiologyVR.V2
         IEnumerator Flash(Renderer r, Color c, float seconds)
         {
             if (!r) yield break; var b = new MaterialPropertyBlock();
-            for (float t = 0; t < seconds && r; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < seconds && r; t += Time.deltaTime)
             {
                 float k = (0.35f + 0.25f * Mathf.Sin(t * 5f)) * Mathf.Clamp01((seconds - t) / 0.8f) * Mathf.Clamp01(t / 0.3f);
                 r.GetPropertyBlock(b); b.SetColor("_Emission", c * k); r.SetPropertyBlock(b); yield return null;
@@ -106,6 +106,8 @@ namespace BiologyVR.V2
         {
             chapterStart = Time.unscaledTime;
             ResetProps();
+            SpasmGoodShare = 0f;
+            samples.Clear();
             var o = game.organism; o.ResetState();
             game.field.unlocked = startBeat >= 3; game.field.Deactivate(); game.field.scenarioFactor = 1; game.field.SetFactor(1);
             game.environment.alarm = 0; game.environment.windowOn = false;
@@ -250,7 +252,7 @@ namespace BiologyVR.V2
             {
                 if (compass != null) { var c = compass(); Hud.SetCompass(c, compassName); }
                 if (autoplay) game.scanner.ForceScan(id, autoPoint());
-                stuck += Time.unscaledDeltaTime;
+                stuck += Time.deltaTime;
                 if (stuck > 25f && !autoplay) { stuck = 0; Prof.Say("Держи курок, пока кольцо сканера не заполнится.", Mood.Neutral); }
                 yield return null;
             }
@@ -278,7 +280,7 @@ namespace BiologyVR.V2
                 yield return null;
             }
             Hud.SetCompass(null, null); NoPrompt();
-            for (float t = 0; t < 0.9f && !autoplay; t += Time.unscaledDeltaTime) yield return null; // let the magnet glide settle
+            for (float t = 0; t < 0.9f && !autoplay; t += Time.deltaTime) yield return null; // let the magnet glide settle
             anchorPad.gameObject.SetActive(false);
             // the wall right in front opens: behind the endothelium the three layers step down like a textbook cut
             OpenWallCut(sEx, alpha);
@@ -362,7 +364,7 @@ namespace BiologyVR.V2
         IEnumerator AnimateWindow(bool open)
         {
             var env = game.environment;
-            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime / 0.8f)
+            for (float t = 0; t < 1f; t += Time.deltaTime / 0.8f)
             {
                 float k = Mathf.SmoothStep(0, 1, open ? t : 1f - t);
                 env.windowHalfLength = WindowHalfLength * Mathf.Max(k, 0.02f); env.windowHalfAngle01 = WindowHalfAngle / 360f * Mathf.Max(k, 0.02f);
@@ -426,7 +428,7 @@ namespace BiologyVR.V2
             {
                 var head = game.rig.head.transform; float s = game.PlayerS;
                 bool looking = Vector3.Angle(head.forward, (game.vessel.Centre(s + 6f) - head.position)) > 25f; // looking at a wall, not down the lumen
-                if (looking) watched += Time.unscaledDeltaTime;
+                if (looking) watched += Time.deltaTime;
                 if ((o.Beats > beats && watched > 1.2f) || autoplay || watched > 9f)
                 {
                     Bvr2Time.SlowMo(0.25f, 1.5f);
@@ -455,7 +457,7 @@ namespace BiologyVR.V2
             {
                 Hud.SetObjective($"Сузь сосуд на 20 %:  сейчас {Mathf.RoundToInt((1 - f.Factor) * 100)} %  ·  кровоток {Mathf.RoundToInt(o.LocalFlow * 100)} %");
                 if (autoplay) f.SetFactor(0.8f);
-                if (f.Factor <= 0.83f && f.Factor >= 0.72f) hold += Time.unscaledDeltaTime; else hold = 0;
+                if (f.Factor <= 0.83f && f.Factor >= 0.72f) hold += Time.deltaTime; else hold = 0;
                 if (f.Factor < 0.72f) Hud.SetPrompt("Слишком сильно! Нужно около 20 %");
                 else Prompt("Зажми оба хвата: руки вместе — сузить, врозь — расширить", "Колесо мыши или Z / X — сузить / расширить");
                 yield return null;
@@ -489,7 +491,7 @@ namespace BiologyVR.V2
             o.stressDrive = 18f;
             float t = 0;
             f.Activate(centre, half, showRings: false);
-            while (t < 2.5f) { t += Time.unscaledDeltaTime; env.alarm = Mathf.Clamp01(t / 1.5f); f.scenarioFactor = Mathf.Lerp(1f, 0.7f, t / 2.5f); yield return null; }
+            while (t < 2.5f) { t += Time.deltaTime; env.alarm = Mathf.Clamp01(t / 1.5f); f.scenarioFactor = Mathf.Lerp(1f, 0.7f, t / 2.5f); yield return null; }
             Objective("Спазм впереди! Пробейся сквозь кольца");
             yield return Say("Тревога! Впереди сосуд сжался в спазме — крови почти не проходит. Расширяй его полем и пробивайся сквозь кольца!", Mood.Surprised);
             Prompt("Руки врозь — расширять  ·  A / X — рывок", "Колесо вверх или X — расширить  ·  Shift — рывок");
@@ -500,7 +502,7 @@ namespace BiologyVR.V2
                 g.Open(game, centre + offs[next], rr[next], aa[next]);
                 while (!g.passed)
                 {
-                    float dt = Time.unscaledDeltaTime; timer += dt;
+                    float dt = Time.deltaTime; timer += dt;
                     // the spasm breathes: harder every few heartbeats
                     f.scenarioFactor = 0.71f + 0.05f * Mathf.Sin(Time.time * 0.9f);
                     g.Track(game.Head);
@@ -532,7 +534,7 @@ namespace BiologyVR.V2
             SpasmGoodShare = total > 0 ? good / total : 0;
             // resolve
             t = 0;
-            while (t < 2f) { t += Time.unscaledDeltaTime; f.scenarioFactor = Mathf.Lerp(0.71f, 1f, t / 2f); env.alarm = Mathf.Lerp(env.alarm, 0, t / 2f); yield return null; }
+            while (t < 2f) { t += Time.deltaTime; f.scenarioFactor = Mathf.Lerp(0.71f, 1f, t / 2f); env.alarm = Mathf.Lerp(env.alarm, 0, t / 2f); yield return null; }
             f.scenarioFactor = 1f; f.Deactivate(); f.SetFactor(1f); env.alarm = 0; o.stressDrive = 0;
             game.sound.Mood("recovery"); game.sound.Play("SFX_Heal", 0.9f);
             Bvr2Time.SlowMo(0.3f, 1.2f);
@@ -573,13 +575,13 @@ namespace BiologyVR.V2
             string why = $"★ глава пройдена   {(CorrectPredictions >= 2 ? "★" : "☆")} оба прогноза верны ({CorrectPredictions}/2)   {(SpasmGoodShare >= 0.7f ? "★" : "☆")} кровоток в спазме ≥ 70 % ({Mathf.RoundToInt(SpasmGoodShare * 100)} % времени)";
             Bvr2Ui.Label(Bvr2Ui.Rect(canvas, "Why", new Vector2(0, 0), new Vector2(1, 0), new Vector2(40, 40), new Vector2(-40, 150)), why, 30, Bvr2Style.TextDim, TextAnchor.MiddleCenter);
             root.localScale = Vector3.one * 0.01f;
-            for (float k = 0; k < 1f; k += Time.unscaledDeltaTime / 0.35f) { root.localScale = Vector3.one * Mathf.SmoothStep(0.01f, 1f, k); yield return null; }
+            for (float k = 0; k < 1f; k += Time.deltaTime / 0.35f) { root.localScale = Vector3.one * Mathf.SmoothStep(0.01f, 1f, k); yield return null; }
             root.localScale = Vector3.one;
             yield return Say(Stars == 3 ? "Три звезды! Будь у нанопилотов права — я бы выписал тебе высшую категорию." : "Сосуд в порядке, пилот тоже. А звёзд можно собрать больше — если захочешь реванша.", Mood.Smile);
             Prompt("Курок — продолжить", "ЛКМ — продолжить");
-            for (float t = 0; t < 30f && !autoplay; t += Time.unscaledDeltaTime) { if (t > 1.2f && game.input.ToolDown) break; yield return null; }
+            for (float t = 0; t < 30f && !autoplay; t += Time.deltaTime) { if (t > 1.2f && game.input.ToolDown) break; yield return null; }
             NoPrompt();
-            for (float k = 0; k < 1f; k += Time.unscaledDeltaTime / 0.3f) { root.localScale = Vector3.one * Mathf.Lerp(1f, 0.01f, k); yield return null; }
+            for (float k = 0; k < 1f; k += Time.deltaTime / 0.3f) { root.localScale = Vector3.one * Mathf.Lerp(1f, 0.01f, k); yield return null; }
             root.gameObject.SetActive(false);
             Hud.TopHidden = false; Bvr2Environment.Current?.SetFocus(false); game.blood.ClearFocus();
             // one question to close the loop

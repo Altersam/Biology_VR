@@ -22,7 +22,7 @@ namespace BiologyVR.V2
 
         public IEnumerator Ask(string question, string[] options, int correct, string tagText = null)
         {
-            Showing = true; LastChoice = -1; cancelled = false;
+            Showing = true; LastChoice = -1; hover = -1; cancelled = false;
             if (!hud) hud = FindFirstObjectByType<Bvr2Hud>(); if (hud) hud.TopHidden = true;
             var head = rig.head.transform;
             Vector3 f = Vector3.ProjectOnPlane(head.forward, Vector3.up); if (f.sqrMagnitude < 0.01f) f = head.forward; f.Normalize();
@@ -60,13 +60,13 @@ namespace BiologyVR.V2
             {
                 if (cancelled || !root) yield break;
                 if (Bvr2Pause.Active || input.Captured) { yield return null; continue; }
-                t += Time.unscaledDeltaTime; root.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(t / 0.3f));
+                t += Time.deltaTime; root.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(t / 0.3f));
                 int h = Hover();
                 if (h != hover) { hover = h; if (h >= 0) { audioDirector?.Play("UI_Hover", 0.5f); Bvr2Haptics.Pulse(false, 0.15f, 0.03f); } }
                 for (int i = 0; i < cards.Length; i++) cards[i].color = i == hover ? new Color(0.1f, 0.35f, 0.42f, 0.95f) : new Color(0.04f, 0.12f, 0.16f, 0.9f);
-                if (input.ToolDown && hover >= 0 && t > 0.4f) chosen = hover;
+                if (input.QuestionConfirmDown && hover >= 0 && t > 0.4f) chosen = hover;
                 var kb = UnityEngine.InputSystem.Keyboard.current;
-                if (kb != null)
+                if (kb != null && t > 0.4f)
                 {
                     var keys = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key, kb.digit7Key, kb.digit8Key };
                     for (int i = 0; i < keys.Length && i < options.Length; i++) if (keys[i].wasPressedThisFrame) chosen = i;
@@ -84,8 +84,8 @@ namespace BiologyVR.V2
                 if (i == correct) texts[i].text += "  ✓";
             }
             if (fx) fx.Burst(cards[chosen].transform.position, right ? Bvr2Style.Good : Bvr2Style.Danger, 26, 1.6f, 0.04f, 0.6f);
-            float w2 = 0; while (w2 < 1.6f) { if (cancelled || !root) yield break; w2 += Time.unscaledDeltaTime; yield return null; }
-            float k = 0; while (k < 0.3f) { if (cancelled || !root) yield break; k += Time.unscaledDeltaTime; root.localScale = Vector3.one * Mathf.Lerp(1f, 0.01f, k / 0.3f); yield return null; }
+            float w2 = 0; while (w2 < 1.6f) { if (cancelled || !root) yield break; w2 += Time.deltaTime; yield return null; }
+            float k = 0; while (k < 0.3f) { if (cancelled || !root) yield break; k += Time.deltaTime; root.localScale = Vector3.one * Mathf.Lerp(1f, 0.01f, k / 0.3f); yield return null; }
             Destroy(root.gameObject); Showing = false; if (hud) hud.TopHidden = false; Unfocus();
         }
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace BiologyVR.V2
 {
@@ -23,15 +24,19 @@ namespace BiologyVR.V2
         class Spike { public Transform root; public Renderer needle; public bool matches, locked; }
         readonly List<Spike> spikes = new List<Spike>();
         Transform root, virion, antibody, guide; Renderer guideR; MaterialPropertyBlock mpb; float flash; Color flashColor;
+        Text progressLabel;
         const float SpikeTip = 0.175f;
         static readonly Vector3 BindingArm = new Vector3(0.32f, 0.95f, 0); // outer end of the right arm in Antibody.mesh
 
         void Awake() { mpb = new MaterialPropertyBlock(); }
 
+        public void ResetScore() { Locks = 0; Mistakes = 0; }
+
         public void Show(Transform parent, Vector3 position, Quaternion rotation)
         {
             Hide();
-            Showing = true; InputReady = true; Locks = 0; Mistakes = 0;
+            ResetScore();
+            Showing = true; InputReady = true;
             root = new GameObject("Key Puzzle").transform; root.SetParent(parent, true);
             root.position = position; root.rotation = rotation;
             virion = new GameObject("Virion").transform; virion.SetParent(root, false); virion.localPosition = new Vector3(-0.12f, 0, 0);
@@ -46,6 +51,14 @@ namespace BiologyVR.V2
                 var direction = new Vector3(radius * Mathf.Cos(turn), y, radius * Mathf.Sin(turn));
                 spikes.Add(MakeSpike(direction, i % 4 == 0 && i / 4 < needed));
             }
+            var panel = Bvr2Ui.Canvas("Docking instructions", root, new Vector2(1020f, 124f), 0.00055f, 78);
+            panel.localPosition = new Vector3(0f, 0.27f, 0f);
+            Bvr2Ui.Panel(panel, Bvr2Style.Panel, "Back");
+            var title = Bvr2Ui.Rect(panel, "Progress", new Vector2(0f, 0.47f), Vector2.one);
+            progressLabel = Bvr2Ui.Label(title, $"Подбери антитело · {Locks}/{needed}", 52, Bvr2Style.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var hint = Bvr2Ui.Rect(panel, "Controls", Vector2.zero, new Vector2(1f, 0.47f));
+            var controls = input && input.IsXR ? "Стик — вращать · курок — пристыковать" : "WASD — вращать · ЛКМ — пристыковать";
+            Bvr2Ui.Fit(Bvr2Ui.Label(hint, controls, 42, Bvr2Style.Ally), 32, 42);
             // antibody on the right, paratope (its arm tips) shows the key shape
             antibody = new GameObject("Antibody").transform; antibody.SetParent(root, false);
             antibody.localPosition = new Vector3(0.3f, 0, 0); antibody.localRotation = Quaternion.Euler(0, 0, 90f);
@@ -146,7 +159,9 @@ namespace BiologyVR.V2
                 fx?.Burst(al.root.TransformPoint(Vector3.up * SpikeTip), Bvr2Style.Danger, 12, 0.6f, 0.012f, 0.4f);
                 return false;
             }
-            al.locked = true; Locks++; flash = 1f; flashColor = new Color(1f, 0.85f, 0.4f);
+            al.locked = true; Locks++;
+            progressLabel.text = $"Подбери антитело · {Locks}/{needed}";
+            flash = 1f; flashColor = new Color(1f, 0.85f, 0.4f);
             // Seat one binding arm exactly on the exposed apex. The other arm and stem remain visible.
             const float size = 0.082f;
             var orientation = Quaternion.Euler(0f, 0f, -162f);

@@ -29,7 +29,7 @@ namespace BiologyVR.V2
         public override string StatusLine => base.StatusLine + $" · wave {Wave} · alive {(game.immune ? game.immune.Alive : 0)} · killed {(game.immune ? game.immune.Killed : 0)} · eaten {(game.sync ? game.sync.Eaten : 0)} · combo {BestCombo} · {(game.rhythm ? game.rhythm.StatusLine : "")} · load {game.organism.viralLoad:F2} · t {game.organism.temperature:F1}";
 
         Bvr2Immune Imm => game.immune;
-        Transform board; Vector3 halfARest, halfBRest; bool restSaved;
+        Transform board; Vector3 halfARest, halfBRest; bool restSaved, feverObserved;
 
         void Start() { HideProps(); }
 
@@ -42,7 +42,7 @@ namespace BiologyVR.V2
             if (board) Destroy(board.gameObject);
             if (game.abilities) { game.abilities.signalUnlocked = false; game.abilities.SetMode(Bvr2Abilities.Mode.Attract, false); }
             game.bioTool.locked = false;
-            PeakLoad = 0; Wave = 0; SyncEaten = 0; BestCombo = 0; Accuracy = 0; missStreak = 0; lastAdvice = lastCheerBark = lastMissBark = -100f;
+            PeakLoad = 0; Wave = 0; SyncEaten = 0; BestCombo = 0; Accuracy = 0; feverObserved = false; missStreak = 0; lastAdvice = lastCheerBark = lastMissBark = -100f;
             if (game.sync && game.sync.Active) game.sync.End();
             if (game.rhythm && game.rhythm.Active) { game.rhythm.OnComboMilestone -= ComboCheer; game.rhythm.OnMiss -= MissWince; game.rhythm.OnCellHit -= CellWorry; game.rhythm.End(); }
             RestoreStage();
@@ -53,6 +53,7 @@ namespace BiologyVR.V2
         {
             if (!Running) return;
             PeakLoad = Mathf.Max(PeakLoad, game.organism.viralLoad);
+            if (game.rhythm && game.rhythm.Active && game.organism.temperature >= 37.6f) feverObserved = true;
             if (Time.frameCount % 15 == 0) Hud.SetCounters($"ЗНАНИЯ {game.codex.FoundIn(3)}/{game.codex.CountIn(3)}", $"УНИЧТОЖЕНО {Imm.Killed + (game.rhythm ? game.rhythm.Cuts : 0)}");
         }
 
@@ -113,7 +114,7 @@ namespace BiologyVR.V2
                     if (v) v.gameObject.SetActive(false);
                     v = Imm.Spawn(game.PlayerS + 14f, Random.Range(0f, 360f), 0.3f, 0.12f, 60f);
                 }
-                t += Time.unscaledDeltaTime;
+                t += Time.deltaTime;
                 if (v && t > 6f) Hud.SetCompass(v.transform.position, "чужак");
                 if (autoplay && v) game.scanner.ForceScan("virus", v.transform.position);
                 yield return null;
@@ -150,7 +151,7 @@ namespace BiologyVR.V2
                     if (both) { if (d0 < 0) d0 = d; open = Mathf.Max(open, Mathf.Clamp01((d - d0) / 0.25f)); } else d0 = -1;
                 }
                 else if (game.input.FieldDelta > 0) open = Mathf.Min(1f, open + game.input.FieldDelta * 2.5f);
-                if (autoplay) open += Time.unscaledDeltaTime * 4f;
+                if (autoplay) open += Time.deltaTime * 4f;
                 ApplyOpen(open);
                 yield return null;
             }
@@ -185,7 +186,7 @@ namespace BiologyVR.V2
             halfA.localPosition = halfARest + Vector3.up * 0.16f * e; halfB.localPosition = halfBRest - Vector3.up * 0.16f * e;
             halfA.localRotation = Quaternion.Euler(-12f * e, 0, 0); halfB.localRotation = Quaternion.Euler(12f * e, 0, 0);
             rna.localScale = Vector3.one * Mathf.Lerp(0.01f, 1f, e);
-            rna.Rotate(Vector3.up, 40f * Time.unscaledDeltaTime, Space.Self);
+            rna.Rotate(Vector3.up, 40f * Time.deltaTime, Space.Self);
         }
 
         IEnumerator Antibodies()
@@ -230,11 +231,11 @@ namespace BiologyVR.V2
             Step = "сигнал"; int start = Imm.Killed; float t = 0, auto = 0;
             while (Imm.Killed - start < 3 && Imm.Alive > 0)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.deltaTime;
                 Hud.SetObjective($"Наведи макрофагов на помеченные вирусы: {Imm.Killed - start}/3");
                 var target = Imm.NearestVirus(game.Head, 60f, false);
                 Hud.SetCompass(target ? target.transform.position : (Vector3?)null, "вирус");
-                if ((autoplay || t > 50f) && target) { auto += Time.unscaledDeltaTime; if (auto > 0.8f) { auto = 0; Imm.Signal(target.transform.position, false); } }
+                if ((autoplay || t > 50f) && target) { auto += Time.deltaTime; if (auto > 0.8f) { auto = 0; Imm.Signal(target.transform.position, false); } }
                 if (Imm.KilledTagged > 0 && !game.codex.Has("phagocytosis")) game.Reveal("phagocytosis", game.Head + game.rig.head.transform.forward * 2f);
                 yield return null;
             }
@@ -279,15 +280,22 @@ namespace BiologyVR.V2
                 while (rh.Pending > 0)
                 {
                     Hud.SetObjective($"Волна {Wave}/3  ·  {rh.Score} очк.  ·  точность {Mathf.RoundToInt(rh.Accuracy * 100)} %  ·  заражение {Mathf.RoundToInt(o.viralLoad * 100)} %  ·  {o.temperature:0.0}°");
-                    if (o.temperature >= 37.6f && !game.codex.Has("fever") && !Prof.Busy) game.Reveal("fever", game.Head + game.rig.head.transform.forward * 2.2f);
                     yield return null;
                 }
                 game.sound.Play("SFX_Success_Step", 0.9f);
                 Hud.Toast($"ВОЛНА {Wave}: {rh.Score} ОЧК. · КОМБО ×{rh.BestCombo}", Bvr2Style.Good, 2.6f);
                 if (w == 0) yield return Say(rh.Accuracy > 0.8f ? "Чисто сработано! Слышишь? Сердце разгоняется — организм мобилизуется. Следующая будет быстрее." : "Отбились! Сердце разгоняется — организм мобилизуется. Следующая будет быстрее.", Mood.Smile);
                 else if (w == 1) yield return Say("Держись! Последняя волна — самая плотная.", Mood.Serious);
+                yield return FeverAtBreak();
                 yield return Wait(0.6f);
             }
+        }
+
+        IEnumerator FeverAtBreak()
+        {
+            if ((!feverObserved && game.organism.temperature < 37.6f) || game.codex.Has("fever")) yield break;
+            game.Reveal("fever", game.Head + game.rig.head.transform.forward * 2.2f);
+            yield return WaitKnowledge();
         }
 
         /// <summary>The player is placed at the centre of the vessel facing upstream and held still.</summary>
@@ -362,6 +370,7 @@ namespace BiologyVR.V2
                 StandFacingUpstream(); BeginLine();
                 rh.Play(Bvr2Rhythm.MakeWave(0, 77), 80f);
                 while (rh.Pending > 0) yield return null;
+                yield return FeverAtBreak();
             }
             SyncEaten = rh.Cuts; BestCombo = rh.BestCombo; Accuracy = rh.Accuracy;
             rh.OnComboMilestone -= ComboCheer; rh.OnMiss -= MissWince; rh.OnCellHit -= CellWorry;
