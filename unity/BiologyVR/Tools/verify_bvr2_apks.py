@@ -8,8 +8,8 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-EXPECTED_VERSION = "0.22.0"
-EXPECTED_CODE = 23
+EXPECTED_VERSION = "0.23.0"
+EXPECTED_CODE = 24
 
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = Path(r"C:\Program Files\Unity\Hub\Editor\6000.1.9f1\Editor\Data\PlaybackEngines\AndroidPlayer")
@@ -66,6 +66,9 @@ def one(entry):
         metadata = archive.read("assets/bin/Data/Managed/Metadata/global-metadata.dat")
         native = [name for name in names if name.startswith("lib/") and name.endswith(".so")]
         pico = entry["headset"] == "Pico"
+        splash_name = "assets/pico_splash.png" if pico else "assets/vr_splash.png"
+        splash_setting = "pvr.app.splash" if pico else "com.oculus.ossplash"
+        splash = ROOT / "Assets/BiologyVR/BiologyVR2/Art/Branding/Launch.png"
         binding = json.loads((REPORTS / "VoiceLiveBinding.json").read_text(encoding="utf-8-sig"))
         expected = {Path(line["file"]).stem for line in binding["lines"]}
         shipped_clips, resources = packaged_content(archive)
@@ -75,6 +78,10 @@ def one(entry):
             "combat_sounds_and_marked_cell": resources == COMBAT_RESOURCES,
             "opens_as_zip": bad is None and apk.stat().st_size > 1_000_000,
             "application_id": "package: name='com.biologyvr.biologyvr2'" in badging,
+            "headset_splash_image": {name for name in names if name in {"assets/pico_splash.png", "assets/vr_splash.png"}} == {splash_name}
+                and archive.read(splash_name) == splash.read_bytes(),
+            "headset_splash_enabled": xmlcode == 0 and bool(re.search(
+                rf'android:name[^\n]*="{re.escape(splash_setting)}"[^\n]*\n\s*A: android:value\([^)]*\)=(?:\(type 0x[0-9a-f]+\)0x(?:ffffffff|1)\b|"(?:true|1)")', xml)),
             "app_name": "application-label:'Biology VR'" in badging,
             "version": f"versionName='{EXPECTED_VERSION}'" in badging and f"versionCode='{EXPECTED_CODE}'" in badging,
             "min_sdk_29": "sdkVersion:'29'" in badging,

@@ -1,0 +1,63 @@
+{
+  "version": "0.23.0",
+  "utc": "2026-12-08T09:25:07.571157+00:00",
+  "headset_verified": false,
+  "devices": [
+    {
+      "file": "BiologyVR2_Pico4_v0.23.0.apk",
+      "splash_asset": "pico_splash.png",
+      "exact_match": true,
+      "unity_logo_enabled": false,
+      "native_vr_image_assigned": true,
+      "android_icons": {
+        "app_icon": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "app_icon_round": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "ic_launcher_foreground": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 1.94
+        },
+        "ic_launcher_background": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 0.0
+        }
+      },
+      "sha256": "c91a7644990c7a3c3f910c3feb32e1d605ae3fda4197b04370a6b9b5755565a3",
+      "emulator_cold_launch": true,
+      "launch_frame_correlation": 0.971
+    },
+    {
+      "file": "BiologyVR2_MetaQuest_v0.23.0.apk",
+      "splash_asset": "vr_splash.png",
+      "exact_match": true,
+      "unity_logo_enabled": false,
+      "native_vr_image_assigned": true,
+      "android_icons": {
+        "app_icon": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "app_icon_round": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "ic_launcher_foreground": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 1.94
+        },
+        "ic_launcher_background": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 0.0
+        }
+      },
+      "sha256": "56cc56cc267cc8e6d6f6f023fe644237de40ad9e98b082852a1d7f314ed8b9a1",
+      "emulator_cold_launch": true,
+      "launch_frame_correlation": 0.971
+    }
+  ]
+}

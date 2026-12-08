@@ -567,7 +567,7 @@ MonoBehaviour:
   forceRemoveInternetPermission: 0
   m_symmetricProjection: 0
   m_foveatedRenderingApi: 0
-  systemSplashScreen: {fileID: 0}
+  systemSplashScreen: {fileID: 2800000, guid: a77d341976552f64db913cecbe46c543, type: 3}
   m_optimizeBufferDiscards: 1
   lateLatchingMode: 0
   lateLatchingDebug: 0

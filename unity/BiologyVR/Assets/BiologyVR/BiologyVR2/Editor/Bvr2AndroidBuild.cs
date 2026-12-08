@@ -32,7 +32,7 @@ namespace BiologyVR.V2.Editor
     public static class Bvr2AndroidBuild
     {
         public const string Version = Bvr2MainMenu.Version;
-        public const int AndroidCode = 23;
+        public const int AndroidCode = 24;
         public const string AppId = "com.biologyvr.biologyvr2";
         public const string ProductName = "Biology VR"; // the game's name on the headset (04.11: without "2"); the package id stays
         const string MobileUrp = "Assets/BiologyVR/ArteryJourney/Generated/ArteryQuestPico_URP.asset";
@@ -196,7 +196,12 @@ namespace BiologyVR.V2.Editor
                 // The two headset builds share a Gradle export. Regenerate the release dex and
                 // compressed asset outputs: stale numbered unity-classes jars collide in D8, and
                 // cloud placeholders in compressed_assets cannot be snapshotted by Gradle.
-                const string intermediates = "Library/Bee/Android/Prj/IL2CPP/Gradle/launcher/build/intermediates";
+                const string gradle = "Library/Bee/Android/Prj/IL2CPP/Gradle";
+                // Vendor plugins add their own splash to the shared export and leave it there.
+                string otherSplash = headset == Headset.Pico ? "vr_splash.png" : "pico_splash.png";
+                string staleSplash = Path.Combine(gradle, "unityLibrary/src/main/assets", otherSplash);
+                if (File.Exists(staleSplash)) File.Delete(staleSplash);
+                const string intermediates = gradle + "/launcher/build/intermediates";
                 foreach (string output in new[] { "external_file_lib_dex_archives/release/desugarReleaseFileDependencies", "compressed_assets/release/compressReleaseAssets" })
                 {
                     string cache = Path.Combine(intermediates, output);
