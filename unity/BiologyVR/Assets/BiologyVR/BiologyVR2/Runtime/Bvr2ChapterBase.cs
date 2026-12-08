@@ -47,6 +47,7 @@ namespace BiologyVR.V2
             startBeat = beat;
             ClearResult();
             if (game.codex) game.codex.BeginChapter(Number, !autoplay && beat == 0);
+            game.environment.EnterChapter(this);
             run = StartCoroutine(RunWrapper());
         }
 
@@ -59,6 +60,7 @@ namespace BiologyVR.V2
             game.scanner.BeginObjective();
             InstructionActive = false;
             run = null; StopAllCoroutines(); ResetProps(); Beat = -1; Step = "";
+            game.environment.LeaveChapter(this);
         }
 
         IEnumerator RunWrapper() { yield return Run(); run = null; }
@@ -114,10 +116,10 @@ namespace BiologyVR.V2
         protected void Prompt(string vr, string pc) { Hud.SetPrompt(C(vr, pc)); }
         protected void NoPrompt() { Hud.SetPrompt(""); }
 
-        protected IEnumerator Say(string text, Mood m = Mood.Neutral)
+        protected IEnumerator Say(string text, Mood m = Mood.Neutral, System.Func<bool> whileRelevant = null)
         {
             InstructionActive = true;
-            Prof.Say(text, m);
+            Prof.SayWhile(text, m, whileRelevant);
             if (autoplay)
             {
                 yield return new WaitForSeconds(0.15f);

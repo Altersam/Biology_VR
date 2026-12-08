@@ -22,6 +22,7 @@ namespace BiologyVR.V2
         public const int WallHitsRequired = Bvr2WallCell.RequiredWallHits;
         public int WallHits { get; private set; }
         public Bvr2WallCell WallTarget { get; private set; }
+        public bool AutoplayWallFirst { get; set; }
         public event Action<Bvr2Virus> OnHit, OnGlance;
         public event Action<Bvr2WallCell, int> OnWallHit;
         public static readonly Color BoltColor = new Color(0.5f, 0.95f, 1f), SpecificColor = new Color(1f, 0.82f, 0.3f);
@@ -47,12 +48,12 @@ namespace BiologyVR.V2
             public float life;
             public Bvr2Virus target;
             public uint spawnNumber;
-            public bool aimedAtCell;
+            public Bvr2WallCell cell;
         }
 
         Emitter left, right;
         Transform root;
-        Collider[] wallColliders = Array.Empty<Collider>();
+        IReadOnlyList<Bvr2WallCell> combatCells;
         readonly List<Bolt> bolts = new List<Bolt>();
         MaterialPropertyBlock block;
         Gradient signalTrail, antibodyTrail, specificTrail;
@@ -70,6 +71,8 @@ namespace BiologyVR.V2
             else
             {
                 SetWallTarget(null);
+                SetCombatCells(null);
+                AutoplayWallFirst = false;
                 ClearBolts();
                 ResetEmitter(left); ResetEmitter(right);
             }
@@ -82,12 +85,27 @@ namespace BiologyVR.V2
             // Shots fired at a wave or another cell cannot carry over into a scan or a new objective.
             ClearBolts();
             WallTarget = cell;
-            wallColliders = cell ? cell.GetComponentsInChildren<Collider>() : Array.Empty<Collider>();
             if (cell)
             {
                 WallHits = cell.WallHits;
                 if (active) ArmTriggers();
             }
+        }
+
+        public void SetCombatCells(IReadOnlyList<Bvr2WallCell> cells)
+        {
+            if (ReferenceEquals(combatCells, cells)) return;
+            ClearBolts();
+            combatCells = cells;
+        }
+
+        int WallCandidateCount => (combatCells?.Count ?? 0) + (WallTarget ? 1 : 0);
+
+        Bvr2WallCell WallCandidate(int index)
+        {
+            if (combatCells == null || index == combatCells.Count) return WallTarget;
+            var cell = combatCells[index];
+            return cell != WallTarget ? cell : null;
         }
 
         void Build()
@@ -167,10 +185,9 @@ namespace BiologyVR.V2
             Vector3 from = rig.IsXR ? origin : aimFrom.position;
             Vector3 direction = aimFrom.forward;
             float cone = autoplay ? 180f : assistCone;
-            Bvr2Virus virus = WallTarget ? null : PickVirus(from, direction, cone);
-            bool wallAim = WallTarget && WallTarget.CanShootMarkedTarget && InCone(from, direction, WallTarget.MarkedAimPoint, cone, 1f);
-            bool locked = virus || wallAim;
-            Vector3 end = wallAim ? WallTarget.MarkedAimPoint : virus ? virus.transform.position : from + direction * 12f;
+            PickTargets(from, direction, cone, out var virus, out var cell);
+            bool locked = virus || cell;
+            Vector3 end = cell ? cell.MarkedAimPoint : virus ? virus.transform.position : from + direction * 12f;
             direction = (end - origin).normalized;
             Color color = emitter.left ? SignalColor : specific ? SpecificColor : BoltColor;
             emitter.sight.enabled = emitter.dot.enabled = true;
@@ -183,7 +200,7 @@ namespace BiologyVR.V2
             if (!held) emitter.waitForRelease = false;
             if ((autoplay ? locked : held && !emitter.waitForRelease) && emitter.cooldown <= 0f)
             {
-                Fire(emitter, origin, direction, virus, wallAim, color);
+                Fire(emitter, origin, direction, virus, cell, color);
                 emitter.cooldown = fireInterval;
             }
             if (emitter.toolModel)
@@ -193,28 +210,40 @@ namespace BiologyVR.V2
             }
         }
 
-        bool InCone(Vector3 from, Vector3 dir, Vector3 at, float cone, float radius)
+        float AimCost(Vector3 from, Vector3 dir, Vector3 at, float cone, float radius)
         {
             Vector3 to = at - from;
             float distance = to.magnitude;
-            return distance <= range && Vector3.Angle(dir, to) <= cone + Mathf.Atan2(radius, distance) * Mathf.Rad2Deg;
+            if (distance > range) return float.PositiveInfinity;
+            float angle = Mathf.Max(0f, Vector3.Angle(dir, to) - Mathf.Atan2(radius, distance) * Mathf.Rad2Deg);
+            return angle <= cone ? angle + distance * 0.015f : float.PositiveInfinity;
         }
 
-        Bvr2Virus PickVirus(Vector3 from, Vector3 dir, float cone)
+        void PickTargets(Vector3 from, Vector3 dir, float cone, out Bvr2Virus virus, out Bvr2WallCell cell)
         {
-            Bvr2Virus best = null; float score = float.MaxValue;
-            foreach (var v in immune.viruses)
+            virus = null; cell = null;
+            float virusCost = float.PositiveInfinity, wallCost = float.PositiveInfinity;
+            if (combatCells != null || !WallTarget)
             {
-                if (!v || !v.CanShoot) continue;
-                Vector3 to = v.transform.position - from;
-                float distance = to.magnitude;
-                if (distance > range) continue;
-                float angle = Mathf.Max(0f, Vector3.Angle(dir, to) - Mathf.Atan2(v.radius, distance) * Mathf.Rad2Deg);
-                if (angle > cone) continue;
-                float cost = angle + distance * 0.015f;
-                if (cost < score) { best = v; score = cost; }
+                foreach (var v in immune.viruses)
+                {
+                    if (!v || !v.CanShoot) continue;
+                    float cost = AimCost(from, dir, v.transform.position, cone, v.radius);
+                    if (cost < virusCost) { virus = v; virusCost = cost; }
+                }
             }
-            return best;
+            for (int i = 0; i < WallCandidateCount; i++)
+            {
+                var c = WallCandidate(i);
+                if (!c || !c.CanShootInCombat) continue;
+                float cost = AimCost(from, dir, c.MarkedAimPoint, cone, 0.85f);
+                if (float.IsPositiveInfinity(cost)) continue;
+                if (autoplay && c == WallTarget) { cell = c; virus = null; return; }
+                if (cost < wallCost) { cell = c; wallCost = cost; }
+            }
+            if (!cell || !virus) return;
+            if (autoplay ? AutoplayWallFirst : wallCost < virusCost) virus = null;
+            else cell = null;
         }
 
         void Tint(Renderer renderer, Color color)
@@ -222,12 +251,12 @@ namespace BiologyVR.V2
             block.Clear(); block.SetColor("_Color", color); renderer.SetPropertyBlock(block);
         }
 
-        void Fire(Emitter emitter, Vector3 origin, Vector3 dir, Bvr2Virus aim, bool wallAim, Color color)
+        void Fire(Emitter emitter, Vector3 origin, Vector3 dir, Bvr2Virus aim, Bvr2WallCell cell, Color color)
         {
             if (emitter.left) LeftShots++; else RightShots++;
             var b = GetBolt();
-            b.emitter = emitter; b.target = aim; b.spawnNumber = aim ? aim.SpawnNumber : 0; b.aimedAtCell = wallAim;
-            b.velocity = dir * boltSpeed; b.life = boltLife;
+            b.emitter = emitter; b.target = aim; b.spawnNumber = aim ? aim.SpawnNumber : 0; b.cell = cell;
+            b.velocity = dir * boltSpeed; b.life = Mathf.Max(boltLife, range / boltSpeed + 0.06f);
             b.t.SetPositionAndRotation(origin, Quaternion.LookRotation(dir));
             b.t.localScale = emitter.left ? new Vector3(0.035f, 0.035f, 0.105f) : new Vector3(0.026f, 0.026f, 0.15f);
             Tint(b.body, color * 2.4f);
@@ -283,71 +312,62 @@ namespace BiologyVR.V2
                 float step = Mathf.Min(b.life, dt);
                 Vector3 p = b.t.position;
                 bool tracking = b.target && b.target.SpawnNumber == b.spawnNumber && b.target.CanShoot;
-                bool wallAim = b.aimedAtCell && WallTarget && WallTarget.CanShootMarkedTarget;
+                bool wallAim = b.cell && b.cell.CanShootInCombat;
                 if (tracking || wallAim)
                 {
-                    Vector3 dest = wallAim ? WallTarget.MarkedAimPoint : b.target.transform.position;
+                    Vector3 dest = wallAim ? b.cell.MarkedAimPoint : b.target.transform.position;
                     b.velocity = Vector3.RotateTowards(b.velocity, (dest - p).normalized * boltSpeed, assistTurn * Mathf.Deg2Rad * step, 0f);
                 }
                 Vector3 end = p + b.velocity * step;
-                if (WallTarget)
+                Bvr2Virus closestVirus = null; Bvr2WallCell closestCell = null;
+                float first = float.PositiveInfinity;
+                if (combatCells != null || !WallTarget)
                 {
-                    if (HitWall(p, end, out var impact))
-                    {
-                        Retire(b);
-                        var cell = WallTarget;
-                        if (cell.HitMarkedTarget())
-                        {
-                            WallHits = cell.WallHits;
-                            ImpactFx(b, impact, ArmorColor, WallHits == WallHitsRequired);
-                            OnWallHit?.Invoke(cell, WallHits);
-                        }
-                        continue;
-                    }
-                }
-                else
-                {
-                    Bvr2Virus closest = null; float first = float.MaxValue;
                     foreach (var v in immune.viruses)
                     {
                         if (!v || !v.CanShoot) continue;
                         if (SegmentHit(p, end, v.transform.position, v.radius + 0.04f, out float fraction) && fraction < first)
-                        { first = fraction; closest = v; }
+                        { first = fraction; closestVirus = v; }
                     }
-                    if (closest)
+                }
+                float length = Vector3.Distance(p, end);
+                if (length > 0.0001f)
+                {
+                    var ray = new Ray(p, (end - p) / length);
+                    for (int i = 0; i < WallCandidateCount; i++)
                     {
-                        Retire(b);
-                        closest.TakeShot();
-                        if (closest.PlayerDefeated) Hits++; else ArmorHits++;
-                        Color color = closest.armored ? ArmorColor : Bvr2Style.Good;
-                        ImpactFx(b, closest.PlayerDefeated ? closest.transform.position : Vector3.Lerp(p, end, first), color, closest.PlayerDefeated);
-                        if (closest.PlayerDefeated) OnHit?.Invoke(closest); else OnGlance?.Invoke(closest);
-                        continue;
+                        var c = WallCandidate(i);
+                        if (!c || !c.CanShootInCombat) continue;
+                        float fraction = c.ShotIntersection(p, end, ray, length);
+                        if (fraction < first) { first = fraction; closestCell = c; }
                     }
+                }
+                if (closestCell)
+                {
+                    Retire(b);
+                    var color = closestCell.HitsRequired == WallHitsRequired ? ArmorColor : Bvr2Style.Good;
+                    if (closestCell.TakeCombatShot())
+                    {
+                        WallHits = closestCell.WallHits;
+                        ImpactFx(b, Vector3.Lerp(p, end, first), color, !closestCell.InfectedAlive);
+                        OnWallHit?.Invoke(closestCell, WallHits);
+                    }
+                    continue;
+                }
+                if (closestVirus)
+                {
+                    Retire(b);
+                    closestVirus.TakeShot();
+                    if (closestVirus.PlayerDefeated) Hits++; else ArmorHits++;
+                    Color color = closestVirus.armored ? ArmorColor : Bvr2Style.Good;
+                    ImpactFx(b, closestVirus.PlayerDefeated ? closestVirus.transform.position : Vector3.Lerp(p, end, first), color, closestVirus.PlayerDefeated);
+                    if (closestVirus.PlayerDefeated) OnHit?.Invoke(closestVirus); else OnGlance?.Invoke(closestVirus);
+                    continue;
                 }
                 b.life -= step;
                 if (b.life <= 0f) Retire(b);
                 else b.t.SetPositionAndRotation(end, Quaternion.LookRotation(b.velocity));
             }
-        }
-
-        bool HitWall(Vector3 from, Vector3 to, out Vector3 impact)
-        {
-            impact = default;
-            if (!WallTarget.CanShootMarkedTarget) return false;
-            Vector3 ab = to - from; float length = ab.magnitude;
-            if (length < 0.0001f) return false;
-            var ray = new Ray(from, ab / length);
-            float nearest = float.MaxValue;
-            foreach (var collider in wallColliders)
-            {
-                if (collider && collider.enabled && collider.gameObject.activeInHierarchy &&
-                    collider.Raycast(ray, out var hit, length) && hit.distance < nearest) nearest = hit.distance;
-            }
-            // The raised T-shaped endings also accept hits just above the main cell collider.
-            if (SegmentHit(from, to, WallTarget.MarkedAimPoint, 0.5f, out float t)) nearest = Mathf.Min(nearest, t * length);
-            if (nearest == float.MaxValue) return false;
-            impact = ray.GetPoint(nearest); return true;
         }
 
         void ImpactFx(Bolt bolt, Vector3 point, Color color, bool destroyed)
@@ -361,7 +381,7 @@ namespace BiologyVR.V2
         }
 
         // First intersection on a swept segment, expressed as a fraction of that segment.
-        static bool SegmentHit(Vector3 a, Vector3 b, Vector3 center, float radius, out float fraction)
+        internal static bool SegmentHit(Vector3 a, Vector3 b, Vector3 center, float radius, out float fraction)
         {
             fraction = 0;
             Vector3 offset = a - center;

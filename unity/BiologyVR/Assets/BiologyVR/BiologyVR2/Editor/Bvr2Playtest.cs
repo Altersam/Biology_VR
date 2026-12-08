@@ -100,8 +100,9 @@ namespace BiologyVR.V2.Editor
                          !game.bioTool.gameObject.activeInHierarchy))
                     { Finish(false, "ranged tools unavailable: " + ch.StatusLine); return; }
                     if (ch.Finished && ch is Bvr2Chapter5 battle &&
-                        (battle.DigestedViruses != 80 || battle.VioletViruses != 32 || battle.GreenShots != 48 || !battle.WallScanned ||
-                         battle.WallHits != Bvr2WallCell.RequiredWallHits || game.immune.AwaitingDigestion))
+                        (!battle.SpecimenScanned || !battle.key.Done || battle.Wave != 3 || battle.SpawnedViruses != 80 + battle.ExtraViruses ||
+                         battle.ExtraViruses > 10 || battle.DigestedViruses != battle.SpawnedViruses || battle.AliveInfected != 0 ||
+                         battle.WallHits < Bvr2WallCell.RequiredWallHits || game.immune.AliveViruses != 0 || game.immune.AwaitingDigestion))
                     { Finish(false, "incomplete chapter five encounter: " + battle.StatusLine); return; }
                     if (ch.Finished && ch is Bvr2Chapter6 homeostasis && homeostasis.Read != 6)
                     { Finish(false, "homeostasis ended without all six sensors: " + homeostasis.StatusLine); return; }

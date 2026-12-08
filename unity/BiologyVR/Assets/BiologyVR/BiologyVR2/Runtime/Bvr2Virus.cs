@@ -81,6 +81,19 @@ namespace BiologyVR.V2
             transform.localScale = Vector3.one * radius * 0.22f;
         }
 
+        /// <summary>A reinforcement arriving with the blood is already full size and shootable.</summary>
+        public void EnterCombatFromUpstream(Vector3 origin)
+        {
+            BirthCell = null;
+            wallFlight = true; budAge = BudSeconds; budOrigin = origin;
+            s = targetS = vessel.Locate(origin, ref pullHint, out var radial);
+            angle = targetAngle = vessel.AngleOf(s, radial);
+            r01 = Mathf.Clamp01(radial.magnitude / Mathf.Max(0.01f, vessel.Radius(s)));
+            approachSide = s < Bvr2Game.Instance.PlayerS ? -1f : 1f;
+            transform.position = origin;
+            transform.localScale = Vector3.one * radius;
+        }
+
         public void ApproachCell(Bvr2WallCell destination)
         {
             if (wallFlight && destination && destination.CanReceiveInfection) LandingTarget = destination;

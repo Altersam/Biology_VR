@@ -1,0 +1,862 @@
+{
+  "version": "0.27.0",
+  "utc": "2026-12-08T12:18:19.281191+00:00",
+  "headset_verified": false,
+  "devices": [
+    {
+      "file": "BiologyVR2_Pico4_v0.27.0.apk",
+      "splash_asset": "pico_splash.png",
+      "exact_match": true,
+      "black_border": true,
+      "unity_logo_enabled": false,
+      "native_vr_image_assigned": true,
+      "android_icons": {
+        "app_icon": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "app_icon_round": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "ic_launcher_foreground": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 1.94
+        },
+        "ic_launcher_background": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 0.0
+        }
+      },
+      "approved_plasma_audio": [
+        {
+          "name": "BVR2_AntibodyPulse",
+          "hz": 48000,
+          "mono": true,
+          "duration_s": 0.2853,
+          "waveform_correlation": 0.94598,
+          "alignment_samples": 1
+        },
+        {
+          "name": "BVR2_SignalPulse",
+          "hz": 48000,
+          "mono": true,
+          "duration_s": 0.2853,
+          "waveform_correlation": 0.96931,
+          "alignment_samples": 1
+        }
+      ],
+      "sha256": "d9b3ffb452ac3f3afdd776d1f79ec68eae3c8e07ad1d088fc8e60dd12645db31",
+      "emulator_cold_launch": true,
+      "launch_frame_correlation": 0.9753
+    },
+    {
+      "file": "BiologyVR2_MetaQuest_v0.27.0.apk",
+      "splash_asset": "vr_splash.png",
+      "exact_match": true,
+      "black_border": true,
+      "unity_logo_enabled": false,
+      "native_vr_image_assigned": true,
+      "android_icons": {
+        "app_icon": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "app_icon_round": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 4.4
+        },
+        "ic_launcher_foreground": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 1.94
+        },
+        "ic_launcher_background": {
+          "densities": 6,
+          "max_pixel_error_out_of_255": 0.0
+        }
+      },
+      "approved_plasma_audio": [
+        {
+          "name": "BVR2_AntibodyPulse",
+          "hz": 48000,
+          "mono": true,
+          "duration_s": 0.2853,
+          "waveform_correlation": 0.94598,
+          "alignment_samples": 1
+        },
+        {
+          "name": "BVR2_SignalPulse",
+          "hz": 48000,
+          "mono": true,
+          "duration_s": 0.2853,
+          "waveform_correlation": 0.96931,
+          "alignment_samples": 1
+        }
+      ],
+      "sha256": "315c600645d10f1e72f77a1aa2ed3cc059366086b65be42cfa04d621f8ed6ab8",
+      "emulator_cold_launch": true,
+      "launch_frame_correlation": 0.9753
+    }
+  ],
+  "audio": {
+    "voiceRecordings": 220,
+    "decodedSeconds": 1993.9,
+    "comparison": "local Russian speech transcription compared with subtitle text; technical terms and numeric spelling reviewed separately",
+    "meanTextSimilarity": 0.991,
+    "soundAndMusicClips": 71,
+    "referencedSoundNames": 45,
+    "allResolved": true,
+    "audioFiles": [
+      {
+        "cue": "BVR2_Alarm",
+        "duration": 1.4,
+        "peak": 0.6996
+      },
+      {
+        "cue": "BVR2_Ambience_Loop",
+        "duration": 8.0,
+        "peak": 0.5999
+      },
+      {
+        "cue": "BVR2_Anchor",
+        "duration": 0.9,
+        "peak": 0.7476
+      },
+      {
+        "cue": "BVR2_Apoptosis",
+        "duration": 1.1,
+        "peak": 0.7018
+      },
+      {
+        "cue": "BVR2_Boost",
+        "duration": 0.8,
+        "peak": 0.7979
+      },
+      {
+        "cue": "BVR2_Bump",
+        "duration": 0.4,
+        "peak": 0.7001
+      },
+      {
+        "cue": "BVR2_Clang",
+        "duration": 0.5,
+        "peak": 0.7646
+      },
+      {
+        "cue": "BVR2_Combo",
+        "duration": 0.45,
+        "peak": 0.8475
+      },
+      {
+        "cue": "BVR2_Crack",
+        "duration": 0.9,
+        "peak": 0.6495
+      },
+      {
+        "cue": "BVR2_Dash",
+        "duration": 0.85,
+        "peak": 0.7999
+      },
+      {
+        "cue": "BVR2_Flow_Loop",
+        "duration": 5.8,
+        "peak": 0.5499
+      },
+      {
+        "cue": "BVR2_Gate",
+        "duration": 1.0,
+        "peak": 0.6528
+      },
+      {
+        "cue": "BVR2_Glance",
+        "duration": 0.35,
+        "peak": 0.4979
+      },
+      {
+        "cue": "BVR2_Gulp",
+        "duration": 0.6,
+        "peak": 0.7501
+      },
+      {
+        "cue": "BVR2_HeartThump",
+        "duration": 0.75,
+        "peak": 0.8899
+      },
+      {
+        "cue": "BVR2_Impulse",
+        "duration": 0.35,
+        "peak": 0.6822
+      },
+      {
+        "cue": "BVR2_Infect",
+        "duration": 1.0,
+        "peak": 0.6998
+      },
+      {
+        "cue": "BVR2_Knowledge",
+        "duration": 1.6,
+        "peak": 0.7381
+      },
+      {
+        "cue": "BVR2_Lock",
+        "duration": 0.8,
+        "peak": 0.6759
+      },
+      {
+        "cue": "BVR2_Melt",
+        "duration": 1.1,
+        "peak": 0.7073
+      },
+      {
+        "cue": "BVR2_Miss",
+        "duration": 0.42,
+        "peak": 0.7501
+      },
+      {
+        "cue": "BVR2_Node",
+        "duration": 1.0,
+        "peak": 0.6444
+      },
+      {
+        "cue": "BVR2_Paint",
+        "duration": 0.3,
+        "peak": 0.4631
+      },
+      {
+        "cue": "BVR2_Pop",
+        "duration": 0.24,
+        "peak": 0.7362
+      },
+      {
+        "cue": "BVR2_Shot",
+        "duration": 0.2,
+        "peak": 0.6996
+      },
+      {
+        "cue": "BVR2_Signal",
+        "duration": 0.9,
+        "peak": 0.6909
+      },
+      {
+        "cue": "BVR2_Slice",
+        "duration": 0.32,
+        "peak": 0.8394
+      },
+      {
+        "cue": "BVR2_Spray",
+        "duration": 0.35,
+        "peak": 0.4148
+      },
+      {
+        "cue": "BVR2_Stick",
+        "duration": 0.45,
+        "peak": 0.6886
+      },
+      {
+        "cue": "BVR2_Stitch",
+        "duration": 0.32,
+        "peak": 0.5506
+      },
+      {
+        "cue": "BVR2_Strike",
+        "duration": 0.5,
+        "peak": 0.7467
+      },
+      {
+        "cue": "BVR2_Swim_Loop",
+        "duration": 4.0,
+        "peak": 0.8197
+      },
+      {
+        "cue": "BVR2_Swish",
+        "duration": 0.32,
+        "peak": 0.7653
+      },
+      {
+        "cue": "BVR2_Sync",
+        "duration": 2.4,
+        "peak": 0.7859
+      },
+      {
+        "cue": "BVR2_Thrust_Loop",
+        "duration": 2.0,
+        "peak": 0.5026
+      },
+      {
+        "cue": "BVR2_Victory",
+        "duration": 3.2,
+        "peak": 0.7995
+      },
+      {
+        "cue": "BVR2_Zip",
+        "duration": 2.2,
+        "peak": 0.6499
+      },
+      {
+        "cue": "BVR2_AntibodyPulse",
+        "duration": 0.285,
+        "peak": 0.5478
+      },
+      {
+        "cue": "BVR2_ArmourHit",
+        "duration": 0.138,
+        "peak": 0.4209
+      },
+      {
+        "cue": "BVR2_CapsidBurst",
+        "duration": 0.233,
+        "peak": 0.4213
+      },
+      {
+        "cue": "BVR2_SignalPulse",
+        "duration": 0.285,
+        "peak": 0.5862
+      },
+      {
+        "cue": "Amb_BloodFlow_Loop",
+        "duration": 8.0,
+        "peak": 0.55
+      },
+      {
+        "cue": "Amb_Heartbeat_72",
+        "duration": 0.833,
+        "peak": 0.9
+      },
+      {
+        "cue": "Mus_Calm_Pad_Loop",
+        "duration": 12.0,
+        "peak": 0.4999
+      },
+      {
+        "cue": "Mus_Recovery_Pad_Loop",
+        "duration": 12.0,
+        "peak": 0.4998
+      },
+      {
+        "cue": "Mus_Tension_Loop",
+        "duration": 8.1,
+        "peak": 0.5499
+      },
+      {
+        "cue": "SFX_Attach",
+        "duration": 0.641,
+        "peak": 0.7007
+      },
+      {
+        "cue": "SFX_Capture_Lock",
+        "duration": 0.932,
+        "peak": 0.7945
+      },
+      {
+        "cue": "SFX_Engulf",
+        "duration": 1.19,
+        "peak": 0.8003
+      },
+      {
+        "cue": "SFX_Error",
+        "duration": 0.604,
+        "peak": 0.5501
+      },
+      {
+        "cue": "SFX_Field_Loop",
+        "duration": 1.0,
+        "peak": 0.5
+      },
+      {
+        "cue": "SFX_Heal",
+        "duration": 2.965,
+        "peak": 0.6972
+      },
+      {
+        "cue": "SFX_Impact_Pop",
+        "duration": 0.555,
+        "peak": 0.7949
+      },
+      {
+        "cue": "SFX_Impulse_Shot",
+        "duration": 0.465,
+        "peak": 0.6436
+      },
+      {
+        "cue": "SFX_Launch",
+        "duration": 0.992,
+        "peak": 0.7262
+      },
+      {
+        "cue": "SFX_Occlusion",
+        "duration": 2.598,
+        "peak": 0.85
+      },
+      {
+        "cue": "SFX_Release",
+        "duration": 0.74,
+        "peak": 0.599
+      },
+      {
+        "cue": "SFX_Reveal",
+        "duration": 1.987,
+        "peak": 0.6789
+      },
+      {
+        "cue": "SFX_Scan_Complete",
+        "duration": 1.68,
+        "peak": 0.7068
+      },
+      {
+        "cue": "SFX_Scan_Loop",
+        "duration": 1.0,
+        "peak": 0.5007
+      },
+      {
+        "cue": "SFX_Stage_Complete",
+        "duration": 3.935,
+        "peak": 0.8492
+      },
+      {
+        "cue": "SFX_Success_Step",
+        "duration": 1.768,
+        "peak": 0.7481
+      },
+      {
+        "cue": "SFX_Transition",
+        "duration": 3.952,
+        "peak": 0.6978
+      },
+      {
+        "cue": "SFX_Trap",
+        "duration": 1.596,
+        "peak": 0.7394
+      },
+      {
+        "cue": "SFX_Virus_Destroyed",
+        "duration": 1.488,
+        "peak": 0.6912
+      },
+      {
+        "cue": "SFX_Virus_Hit",
+        "duration": 0.568,
+        "peak": 0.6931
+      },
+      {
+        "cue": "SFX_Warning",
+        "duration": 0.857,
+        "peak": 0.5973
+      },
+      {
+        "cue": "UI_Click",
+        "duration": 0.08,
+        "peak": 0.6618
+      },
+      {
+        "cue": "UI_Hover",
+        "duration": 0.035,
+        "peak": 0.4858
+      },
+      {
+        "cue": "UI_ModeSwitch",
+        "duration": 0.814,
+        "peak": 0.3408
+      },
+      {
+        "cue": "UI_Panel",
+        "duration": 0.816,
+        "peak": 0.5377
+      }
+    ]
+  },
+  "chapter5": {
+    "births": [
+      10,
+      20,
+      60
+    ],
+    "armored": [
+      4,
+      8,
+      23
+    ],
+    "peaks": [
+      4,
+      3,
+      5
+    ],
+    "extra": 10,
+    "digested": 90,
+    "wallHits": 29,
+    "purpleCellsCleared": 5,
+    "leftShots": 428,
+    "rightShots": 428,
+    "upstream": 17,
+    "manualSpecimen": true,
+    "wrongTip": true,
+    "eligibleLanding": true,
+    "matured": true,
+    "mixedVirusHit": true,
+    "mixedWallHit": true,
+    "branchBlocked": true,
+    "victory": true
+  },
+  "chapter5_fast_final": {
+    "passed": true,
+    "usedThirdWaveCheckpoint": true,
+    "sawPendingDigestion": true,
+    "stoppedFiringBeforeFinalCollection": true,
+    "utc": "2026-12-08T12:09:32.8288278Z",
+    "product": "QA 027 Fast",
+    "failure": "",
+    "endState": "ch5 beat 8 · Глава 5 пройдена · s=2220 · flow=1,01 · stars 3 · key 1,00 · alive 0 · spots 0 · infectedCells 0 · load 0,00 · t 36,7 · peak 38,2 · healthyHit 0 · keyMistakes 0 · digested 50 · greenShots 30 · violet 20 · wave 3 · spawned 50 · specimen True · extra 0 · wallHits 12 · blaster off · left 191 · right 191 · defeated 50 · armor hits 40 · wall 2/5",
+    "spawned": 50,
+    "extra": 0,
+    "killedByShots": 50,
+    "digested": 50,
+    "green": 30,
+    "purple": 20,
+    "wallHits": 12,
+    "greenCells": 1,
+    "purpleCells": 2,
+    "leftShots": 191,
+    "rightShots": 191,
+    "peakLive": 8,
+    "initialInfected": 3,
+    "infectedAtVictory": 0,
+    "pendingAtLastShot": 5,
+    "cellsClearedBeforeFirstExtra": 3,
+    "elapsedSeconds": 93.18801879882812,
+    "finalShotAt": 61.16786575317383,
+    "finalCollectionAt": 63.679378509521484
+  },
+  "chapter4": {
+    "passed": true,
+    "checks": [
+      "reached interactive step 3",
+      "impulse unavailable in step 3",
+      "discarded queued instruction for removed clot and preserved result line",
+      "reached interactive step 3",
+      "impulse unavailable in step 3",
+      "specific clot warning began with recorded audio",
+      "cut interrupted current warning and audio",
+      "reached interactive step 5",
+      "impulse unavailable in step 5",
+      "crossings completed fibrin stitching",
+      "clean stitch produced no stray clot",
+      "clean route preserved result and reached recovery",
+      "clean route used the correct warning and actual impulse path",
+      "reached interactive step 5",
+      "impulse unavailable in step 5",
+      "crossings completed fibrin stitching",
+      "one excess stitch creates one clot after restart",
+      "targets remain until shot instruction ends",
+      "excess route preserved result and reached recovery",
+      "excess route used the correct warning and actual impulse path"
+    ]
+  },
+  "arteries": {
+    "chapters": 6,
+    "openings": [
+      {
+        "chapter": 1,
+        "slot": 0,
+        "station": 23.8047924,
+        "angle": 14.356245,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      },
+      {
+        "chapter": 1,
+        "slot": 1,
+        "station": 125.717995,
+        "angle": 245.005539,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      },
+      {
+        "chapter": 2,
+        "slot": 0,
+        "station": 981.9042,
+        "angle": 45.33895,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      },
+      {
+        "chapter": 2,
+        "slot": 1,
+        "station": 1114.96936,
+        "angle": 202.07016,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      },
+      {
+        "chapter": 3,
+        "slot": 0,
+        "station": 1392.32324,
+        "angle": 76.32165,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      },
+      {
+        "chapter": 3,
+        "slot": 1,
+        "station": 1420.65918,
+        "angle": 267.134766,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 3
+      },
+      {
+        "chapter": 4,
+        "slot": 0,
+        "station": 1748.11487,
+        "angle": 107.304359,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      },
+      {
+        "chapter": 4,
+        "slot": 1,
+        "station": 1777.95032,
+        "angle": 332.1994,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      },
+      {
+        "chapter": 5,
+        "slot": 0,
+        "station": 2158.15674,
+        "angle": 138.287064,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      },
+      {
+        "chapter": 5,
+        "slot": 1,
+        "station": 2234.79321,
+        "angle": 289.263977,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      },
+      {
+        "chapter": 6,
+        "slot": 0,
+        "station": 2271.71362,
+        "angle": 169.26976,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      },
+      {
+        "chapter": 6,
+        "slot": 1,
+        "station": 2331.785,
+        "angle": 354.328583,
+        "moving": 8,
+        "downstream": 4,
+        "incoming": 4
+      }
+    ],
+    "player_stays_in_main_artery": true,
+    "retry_stable": true,
+    "zero_laboratory_apertures": true
+  },
+  "campaign": [
+    {
+      "chapter": 0,
+      "title": "Лаборатория",
+      "beats": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "passed": true,
+      "seconds": 13.0,
+      "status": "ch0 beat 3 ·  · s=14 · flow=1,00 · stars 0 · tools True · room False"
+    },
+    {
+      "chapter": 1,
+      "title": "Поток",
+      "beats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "passed": true,
+      "seconds": 106.3,
+      "status": "ch1 beat 5 · Глава 1 пройдена · s=97 · flow=1,03 · stars 2"
+    },
+    {
+      "chapter": 2,
+      "title": "Бляшка",
+      "beats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "passed": true,
+      "seconds": 92.9,
+      "status": "ch2 beat 5 · Глава 2 пройдена · s=1069 · flow=0,84 · stars 3 · lipids 6/6 · cap 100% · embolus Dissolved"
+    },
+    {
+      "chapter": 3,
+      "title": "Первый контакт",
+      "beats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "passed": true,
+      "seconds": 179.4,
+      "status": "ch3 beat 7 · Глава 3 пройдена · s=1444 · flow=1,01 · stars 3 · wave 3 · alive 0 · killed 3 · eaten 0 · combo 11 · rhythm off · bpm 100 · score 41325 · cuts 105/122 · precise 105 · miss 17 · bad 0 · cells 0 · combo 1 best 11 · ×1 · pending 0 · load 0,00 · t 36,6"
+    },
+    {
+      "chapter": 4,
+      "title": "Прорыв",
+      "beats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "passed": true,
+      "seconds": 131.3,
+      "status": "ch4 beat 8 · Глава 4 пройдена · s=1795 · flow=0,85 · stars 2 · sealed 9/9 · leak 0,00 · fibrin 1,26 · vol 4,39 · sys 98 · hr 85 · torn 1 · strays 2 · rollbacks 0"
+    },
+    {
+      "chapter": 5,
+      "title": "Очаг",
+      "beats": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "passed": true,
+      "seconds": 154.3,
+      "status": "ch5 beat 8 · Глава 5 пройдена · s=2220 · flow=1,00 · stars 3 · key 1,00 · alive 0 · spots 0 · infectedCells 0 · load 0,00 · t 36,6 · peak 38,2 · healthyHit 0 · keyMistakes 1 · digested 80 · greenShots 48 · violet 32 · wave 3 · spawned 80 · specimen True · extra 0 · wallHits 12 · blaster off · left 368 · right 368 · defeated 80 · armor hits 64 · wall 5/5"
+    },
+    {
+      "chapter": 6,
+      "title": "Гомеостаз",
+      "beats": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "passed": true,
+      "seconds": 62.2,
+      "status": "ch6 beat 4 · Путешествие завершено · s=2314 · flow=1,00 · stars 3 · read 6/6 · hr 72 · sys 120 · t 36,6 · drop 0,7"
+    }
+  ],
+  "controls": {
+    "checks": [
+      "cold boot title",
+      "title accepts Enter",
+      "continue disabled on fresh save",
+      "about page",
+      "exit cancellation",
+      "new game and held menu click isolated",
+      "release returns gameplay controls",
+      "Tab opens pause",
+      "resume",
+      "chapter selection 0",
+      "chapter selection 1",
+      "chapter selection 2",
+      "chapter selection 3",
+      "chapter selection 4",
+      "chapter selection 5",
+      "chapter selection 6",
+      "restart active chapter",
+      "leave to main",
+      "continue last chapter",
+      "pause freezes professor sample cursor",
+      "resume same recorded line",
+      "master zero mutes running ambience",
+      "subtitles switch hides current line",
+      "subtitles switch restores current line",
+      "knowledge card started",
+      "knowledge card remains during pause",
+      "mouse selects exact answer",
+      "quiz click isolated from gameplay tool",
+      "quiz feedback remains while paused",
+      "quiz feedback closes after resume",
+      "scene and inactive props contain no missing scripts",
+      "220 uniquely bound professor recordings",
+      "grab input picks tools up in the laboratory",
+      "holding the triggers during a spoken tool instruction cannot act early",
+      "a discovery waits for the current spoken line",
+      "the queued knowledge line follows with the matching subtitle"
+    ],
+    "failures": [],
+    "testedButtons": [
+      "empty progress",
+      "settings",
+      "settings - 0",
+      "settings + 0",
+      "settings - 1",
+      "settings + 1",
+      "settings - 2",
+      "settings + 2",
+      "settings - 3",
+      "settings + 3",
+      "settings - 4",
+      "settings + 4",
+      "settings - 5",
+      "settings + 5",
+      "reset progress confirm",
+      "cancel reset",
+      "about",
+      "exit",
+      "cancel exit",
+      "new game",
+      "resume",
+      "pause chapters",
+      "start chapter 0",
+      "pause chapters",
+      "start chapter 1",
+      "pause chapters",
+      "start chapter 2",
+      "pause chapters",
+      "start chapter 3",
+      "pause chapters",
+      "start chapter 4",
+      "pause chapters",
+      "start chapter 5",
+      "pause chapters",
+      "start chapter 6",
+      "restart current",
+      "return to main",
+      "continue saved",
+      "quiz answer"
+    ]
+  }
+}

@@ -34,7 +34,7 @@ namespace BiologyVR.V2
         public override string StatusLine => base.StatusLine + $" · sealed {(wound ? wound.SealedCount : 0)}/9 · leak {(wound ? wound.Leak : 0):F2} · fibrin {(wound ? wound.FibrinProgress : 0):F2} · vol {game.organism.bloodVolume:F2} · sys {game.organism.systolic:F0} · hr {game.organism.heartRate:F0} · torn {Torn} · strays {StraysMade} · rollbacks {Rollbacks}";
 
         Bvr2Immune Imm => game.immune;
-        Transform board, nodesRoot; float shockGrace; bool hooked;
+        Transform board, nodesRoot; float shockGrace; bool hooked, warnedAboutExtraFibrin;
         readonly List<Node> nodes = new List<Node>();
         class Node { public Transform t; public Renderer core, ring; public int order; public bool lit; }
 
@@ -56,7 +56,7 @@ namespace BiologyVR.V2
             if (board) Destroy(board.gameObject);
             if (game.abilities) { game.abilities.signalUnlocked = false; game.abilities.SetMode(Bvr2Abilities.Mode.Attract, false); }
             game.bioTool.locked = false;
-            Rollbacks = 0; Torn = 0; StraysMade = 0; CascadeMistakes = 0; MinVolume = 5f;
+            Rollbacks = 0; Torn = 0; StraysMade = 0; CascadeMistakes = 0; MinVolume = 5f; warnedAboutExtraFibrin = false;
         }
 
         void Hook()
@@ -70,7 +70,28 @@ namespace BiologyVR.V2
                     Hud.Toast("Сначала закрой края разрыва, затем середину", Bvr2Style.Danger, 3f);
                 Prof.Bark(Torn == 1 ? "Сорвало! В центре пробке не за что держаться — сначала закрой края." : "Опять сорвало: сначала края, потом середина.", Reaction.Wince);
             };
-            if (game.factor) game.factor.OnStray += p => { if (!Running) return; StraysMade++; if (StraysMade == 1) Prof.Say("Фактор попал на здоровую стенку — там тоже растёт сгусток. Это уже тромб! Потом придётся убрать.", Mood.Serious); };
+            wound.OnStrayCreated += StrayCreated;
+            if (game.factor) game.factor.OnStitch += ExcessStitch;
+        }
+
+        void ExcessStitch(float a, float b)
+        {
+            if (Running && Beat == 5 && game.factor.stitchMode && wound.FibrinProgress > 1.2f)
+                wound.SpawnStray(wound.PointOn((a + b) * 0.5f, 0, 0.7f), 0.8f);
+        }
+
+        void StrayCreated(Bvr2StrayClot clot)
+        {
+            if (!Running || (Beat != 3 && Beat != 5)) return;
+            StraysMade++;
+            bool fibrin = Beat == 5;
+            if (fibrin ? warnedAboutExtraFibrin : StraysMade > 1) return;
+            if (fibrin) warnedAboutExtraFibrin = true;
+            int step = Beat, cutCount = clot.Cut;
+            string line = fibrin ? "Перебор! Лишний фибрин растёт в просвет — это тромб." :
+                                  "Фактор попал на здоровую стенку — там тоже растёт сгусток. Это уже тромб! Потом придётся убрать.";
+            Prof.SayWhile(line, fibrin ? Mood.Surprised : Mood.Serious,
+                () => Running && Beat == step && clot && clot.Alive && clot.Cut == cutCount);
         }
 
         void Update()
@@ -89,7 +110,7 @@ namespace BiologyVR.V2
             ResetProps(); Hook();
             var o = game.organism; o.ResetState();
             game.scanner.locked = false;
-            game.abilities.impulseUnlocked = true;
+            game.abilities.impulseUnlocked = false;
             game.field.unlocked = true;
             Imm.replicate = false;
             wound.ResetWound(); wound.Show(true); wound.leakScale = 0.35f;
@@ -415,8 +436,6 @@ namespace BiologyVR.V2
             wound.leakScale = 1f;
             float startVolume = Mathf.Max(game.organism.bloodVolume, 4.2f);
             float autoT = 0; int autoN = 0;
-            System.Action<float, float> onStitch = (a, b) => { if (wound.FibrinProgress > 1.2f) { StraysMade++; wound.SpawnStray(wound.PointOn((a + b) * 0.5f, 0, 0.7f), 0.8f); Prof.Say("Перебор! Лишний фибрин растёт в просвет — это тромб.", Mood.Surprised); } };
-            fac.OnStitch += onStitch;
             while (wound.FibrinProgress < 1f)
             {
                 Hud.SetObjective($"Прошей пробку фибрином: {Mathf.RoundToInt(Mathf.Clamp01(wound.FibrinProgress) * 100)} %  ·  нитей {wound.FibrinThreads}");
@@ -431,7 +450,6 @@ namespace BiologyVR.V2
             Hud.SetObjective("Пробка прошита — достаточно!");
             if (autoplay) fac.Lay(0.1f, -0.2f);
             for (float t = 0; t < 1.6f; t += Time.deltaTime) { if (t > 0.4f && !game.input.Tool) break; yield return null; }
-            fac.OnStitch -= onStitch;
             fac.stitchMode = false; game.abilities.SetMode(Bvr2Abilities.Mode.Attract, false);
             NoPrompt();
             yield return Say("Сгусток держит — утечки нет!", Mood.Smile);
@@ -440,9 +458,15 @@ namespace BiologyVR.V2
         IEnumerator Cleanup()
         {
             Beat = 6;
-            if (wound.AliveStrays == 0) yield break;
+            game.abilities.factorUnlocked = false;
+            if (wound.AliveStrays == 0) { game.abilities.impulseUnlocked = true; yield break; }
+            Objective("Найди лишние сгустки у разрыва");
+            foreach (var clot in wound.strays)
+                if (clot && clot.Alive) { Hud.SetCompass(clot.transform.position, "тромб"); break; }
+            yield return Say("Лишние сгустки сужают артерию — это тромбы. Срежь их Импульсом.", Mood.Serious,
+                () => Running && Beat == 6 && wound.AliveStrays > 0);
+            if (wound.AliveStrays == 0) { Hud.SetCompass(null, null); game.abilities.impulseUnlocked = true; yield break; }
             game.abilities.impulseUnlocked = true; game.abilities.SetMode(Bvr2Abilities.Mode.Impulse);
-            yield return Say("Лишние сгустки сужают артерию — это тромбы. Срежь их Импульсом.", Mood.Serious);
             Prompt("Курок — Импульс по сгустку", "ЛКМ — Импульс по сгустку");
             Objective("Срежь лишние сгустки");
             float autoT = 0;

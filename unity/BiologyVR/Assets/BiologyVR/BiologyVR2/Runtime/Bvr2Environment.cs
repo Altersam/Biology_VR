@@ -28,6 +28,10 @@ namespace BiologyVR.V2
         [Range(0, 1)] public float focusDimTarget;
         float focusDim;
         public static Bvr2Environment Current { get; private set; }
+        readonly Bvr2ScenicBranches scenic = new Bvr2ScenicBranches();
+        internal void EnterChapter(Bvr2ChapterBase chapter) => scenic.Enter(chapter);
+        internal void LeaveChapter(Bvr2ChapterBase chapter) => scenic.Leave(chapter);
+        public Bvr2SideBranch GetScenicBranch(int index) => scenic.vessels[index];
         void OnEnable() { Current = this; }
         public void SetFocus(bool on) { focusDimTarget = on ? 1f : 0f; }
 
@@ -75,8 +79,9 @@ namespace BiologyVR.V2
             Shader.SetGlobalVector(Window, windowOn ? new Vector4(windowS, windowAngle01, windowHalfLength, windowHalfAngle01) : Vector4.zero);
             Shader.SetGlobalVector("_B2_WindowStyle", new Vector4(windowRagged, windowSlit ? 1 : 0, 0, 0));
             Shader.SetGlobalColor("_B2_WindowEdge", windowEdge);
+            scenic.UpdateOpenings(this);
         }
 
-        void OnDisable() { Shader.SetGlobalVector(Window, Vector4.zero); Shader.SetGlobalVector(PulseId, Vector4.zero); Shader.SetGlobalVector("_B2_Field", Vector4.zero); if (Current == this) Current = null; }
+        void OnDisable() { scenic.Clear(); Shader.SetGlobalVector(Window, Vector4.zero); Shader.SetGlobalVector(PulseId, Vector4.zero); Shader.SetGlobalVector("_B2_Field", Vector4.zero); if (Current == this) Current = null; }
     }
 }

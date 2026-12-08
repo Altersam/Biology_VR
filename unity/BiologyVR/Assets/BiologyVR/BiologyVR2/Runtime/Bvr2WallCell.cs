@@ -19,13 +19,16 @@ namespace BiologyVR.V2
         public bool InfectedAlive => infected && Current == State.Alive && isActiveAndEnabled;
         public const int RequiredWallHits = 5;
         public int WallHits { get; private set; }
+        public int HitsRequired => VirusSource && !VioletSource ? 2 : RequiredWallHits;
         public bool CanShootMarkedTarget => marked && armed && InfectedAlive && gameObject.activeInHierarchy;
+        public bool CanShootInCombat => marked ? CanShootMarkedTarget : InfectedAlive && VirusSource && sourceVisible;
         public Vector3 MarkedAimPoint => transform.TransformPoint(Vector3.up * 0.62f);
         public bool Targeted { get; set; }
         public bool VirusSource { get; private set; }
         public bool VioletSource { get; private set; }
         public bool InfectedByLanding { get; private set; }
-        public bool CanReceiveInfection => susceptible && !infected && Current == State.Alive && isActiveAndEnabled;
+        public bool CanSeedInfection => !marked && !infected && Current == State.Alive && isActiveAndEnabled;
+        public bool CanReceiveInfection => susceptible && CanSeedInfection;
         public bool CanBud => InfectedAlive && sourceVisible && VirusSource && VioletSource;
         public const float MaturationSeconds = 4.5f;
         [Tooltip("Infected cells show their flags (pieces of viral proteins) once the T-killers are in play.")] public bool flagsShown;
@@ -50,7 +53,7 @@ namespace BiologyVR.V2
         bool susceptible, sourceVisible;
         float maturity;
 
-        void Awake() { mpb = new MaterialPropertyBlock(); phase = UnityEngine.Random.value * 10f; }
+        void Awake() { mpb = new MaterialPropertyBlock(); targetCollider = GetComponent<SphereCollider>(); phase = UnityEngine.Random.value * 10f; }
 
         public void Setup(Bvr2Vessel v, Bvr2Immune imm, Bvr2Fx f, Bvr2Audio a, float sPos, float angle, bool isInfected, bool source, bool violet, bool canBeInfected)
         {
@@ -89,7 +92,7 @@ namespace BiologyVR.V2
             if (markedModel)
             {
                 markedModel.SetActive(true);
-                foreach (var receptor in receptors) if (receptor) receptor.enabled = true;
+                UpdateReceptors();
                 body.enabled = false;
             }
             flagsShown = !markedModel;
@@ -113,13 +116,20 @@ namespace BiologyVR.V2
 
         public void InfectOnContact()
         {
-            if (!CanReceiveInfection) return;
-            infected = VirusSource = InfectedByLanding = true;
-            VioletSource = false; maturity = 0f;
+            if (CanReceiveInfection && TrySeedInfection()) InfectedByLanding = true;
+        }
+
+        public bool TrySeedInfection(bool violet = false)
+        {
+            if (!CanSeedInfection) return false;
+            infected = VirusSource = true;
+            VioletSource = violet; maturity = 0f; WallHits = 0;
             baseScale = new Vector3(1.25f, 0.8f, 1.25f);
+            transform.localScale = baseScale;
             ShowSource(true);
-            fx?.Shock(MarkedAimPoint, transform.up, GreenGlow, 0.15f, 1.5f, 0.55f);
-            fx?.Burst(MarkedAimPoint, GreenGlow, 12, 0.9f, 0.035f, 0.45f);
+            fx?.Shock(MarkedAimPoint, transform.up, InfectionColor, 0.15f, 1.5f, 0.55f);
+            fx?.Burst(MarkedAimPoint, InfectionColor, 12, 0.9f, 0.035f, 0.45f);
+            return true;
         }
 
         public Bvr2Virus BudVirus(bool armored)
@@ -150,7 +160,6 @@ namespace BiologyVR.V2
                 targetScan.scannable = true;
                 if (membrane) targetScan.highlight = membrane;
             }
-            targetCollider = GetComponent<SphereCollider>();
             if (targetCollider)
             {
                 stockCenter = targetCollider.center; stockRadius = targetCollider.radius;
@@ -167,16 +176,34 @@ namespace BiologyVR.V2
             fx?.Shock(MarkedAimPoint, transform.up, new Color(0.85f, 0.62f, 1f), 0.15f, 1.3f, 0.35f);
         }
 
-        public bool HitMarkedTarget()
+        public bool HitMarkedTarget() => CanShootMarkedTarget && TakeCombatShot();
+
+        public bool TakeCombatShot()
         {
-            if (!CanShootMarkedTarget) return false;
-            var receptor = receptors[RequiredWallHits - 1 - WallHits];
+            if (!CanShootInCombat) return false;
+            var receptor = receptors[HitsRequired - 1 - WallHits];
             var impact = receptor ? receptor.bounds.center : MarkedAimPoint;
             if (receptor) receptor.enabled = false;
             WallHits++; hitFlash = 1f;
             fx?.Burst(impact, new Color(1f, 0.80f, 0.54f), 9, 1.3f, 0.04f, 0.25f);
-            if (WallHits == RequiredWallHits) Hit();
+            if (WallHits == HitsRequired) Hit();
             return true;
+        }
+
+        void UpdateReceptors()
+        {
+            for (int i = 0; i < receptors.Length; i++)
+                if (receptors[i]) receptors[i].enabled = i < HitsRequired - WallHits;
+        }
+
+        internal float ShotIntersection(Vector3 from, Vector3 to, Ray ray, float length)
+        {
+            float fraction = float.PositiveInfinity;
+            if (targetCollider && targetCollider.enabled && targetCollider.Raycast(ray, out var hit, length))
+                fraction = hit.distance / length;
+            if (Bvr2Blaster.SegmentHit(from, to, MarkedAimPoint, 0.5f, out var receptorHit))
+                fraction = Mathf.Min(fraction, receptorHit);
+            return fraction;
         }
 
         void ResetMarkedTarget(bool isInfected)
@@ -196,7 +223,7 @@ namespace BiologyVR.V2
         {
             if (!markedModel) return;
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 3f + phase);
-            float damage = WallHits / (float)RequiredWallHits;
+            float damage = WallHits / (float)HitsRequired;
             mpb.Clear();
             bool green = VirusSource && !VioletSource;
             mpb.SetColor("_BaseColor", (green ? Color.Lerp(new Color(0.22f, 1f, 0.23f), Color.white, MaturingTint) : Color.white) * (1f - 0.32f * damage));
@@ -211,11 +238,11 @@ namespace BiologyVR.V2
         /// <summary>A T-killer has reached this cell.</summary>
         public void Hit()
         {
-            if (Current != State.Alive || (marked && WallHits < RequiredWallHits)) return;
+            if (Current != State.Alive || ((marked || VirusSource) && WallHits < HitsRequired)) return;
             if (infected)
             {
                 Current = State.Dying; dieT = 0;
-                if (!marked) audioDirector?.PlayAt("BVR2_Apoptosis", transform.position, 0.9f);
+                if (!marked) audioDirector?.PlayAt("BVR2_Apoptosis", transform.position, 0.45f);
                 OnApoptosis?.Invoke(this);
             }
             else
@@ -246,6 +273,7 @@ namespace BiologyVR.V2
                         if (maturity >= MaturationSeconds)
                         {
                             VioletSource = true; hitFlash = 0.5f;
+                            UpdateReceptors();
                             fx?.Shock(MarkedAimPoint, transform.up, MarkedGlow, 0.2f, 1.3f, 0.5f);
                         }
                     }
@@ -269,6 +297,15 @@ namespace BiologyVR.V2
                         if (immune) for (int i = 0; i < 3; i++) immune.SpawnDebris(transform.position + transform.up * 0.5f + UnityEngine.Random.insideUnitSphere * 0.5f);
                         if (body) body.gameObject.SetActive(false);
                         if (markedModel) markedModel.SetActive(false);
+                        if (!marked && VirusSource)
+                        {
+                            // Endothelium covers the cleared site. It can receive another live virus.
+                            Current = State.Alive; infected = VirusSource = VioletSource = sourceVisible = false;
+                            susceptible = true; flagsShown = false;
+                            baseScale = new Vector3(1.05f, 0.42f, 1.05f);
+                            transform.localScale = baseScale;
+                            if (body) { body.gameObject.SetActive(true); body.enabled = true; Tint(Healthy, 0.05f); }
+                        }
                     }
                     break;
                 }

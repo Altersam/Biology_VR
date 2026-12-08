@@ -13,6 +13,7 @@ Shader "BVR2/Endothelium"
         _NormalStrength ("Normal strength", Range(0,2)) = 1.0
         _Translucency ("Translucency", Range(0,1)) = 0.45
         _WindowEdge ("Window edge colour", Color) = (0.35, 0.95, 1.0, 1)
+        [HideInInspector] _DaughterWall ("Side artery wall", Float) = 0
     }
     SubShader
     {
@@ -30,8 +31,9 @@ Shader "BVR2/Endothelium"
             TEXTURE2D(_PatternTex); SAMPLER(sampler_PatternTex);
             TEXTURE2D(_NormalTex); SAMPLER(sampler_NormalTex);
             CBUFFER_START(UnityPerMaterial)
-            float4 _Tiling; half4 _Deep, _Base, _Sheen, _Nucleus, _WindowEdge; half _Gloss, _NormalStrength, _Translucency;
+            float4 _Tiling; half4 _Deep, _Base, _Sheen, _Nucleus, _WindowEdge; half _Gloss, _NormalStrength, _Translucency, _DaughterWall;
             CBUFFER_END
+            float4 _B2_BranchWindows[2];
             struct A { float4 p:POSITION; float3 n:NORMAL; float4 t:TANGENT; float2 uv:TEXCOORD0; float3 c:TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 p:SV_POSITION; float3 ws:TEXCOORD0; half3 n:TEXCOORD1; half3 t:TEXCOORD2; float2 uv:TEXCOORD3; half pulse:TEXCOORD4; float4 plq:TEXCOORD5; UNITY_VERTEX_OUTPUT_STEREO };
             V Vert(A i)
@@ -98,7 +100,7 @@ Shader "BVR2/Endothelium"
                 half3 col = albedo * light * (0.82 + 0.45 * caustic) + albedo * back * half3(1.0, 0.45, 0.35) * 0.35;
                 col += spec * _Sheen.rgb * (0.75 + 0.5 * folds);
                 // Cut-away window for the wall-layer study (rim glows, inside is open).
-                if (_B2_Window.w > 0.0)
+                if (_DaughterWall < 0.5 && _B2_Window.w > 0.0)
                 {
                     float da = abs(frac(i.uv.y - _B2_Window.y + 0.5) - 0.5) / _B2_Window.w;
                     float ds = abs(i.uv.x - _B2_Window.x) / _B2_Window.z;
@@ -110,6 +112,20 @@ Shader "BVR2/Endothelium"
                     half rim = 1.0 - smoothstep(1.0, 1.12 + _B2_WindowStyle.x * 0.35, d);
                     col = lerp(col, col * half3(0.55, 0.12, 0.1), saturate(_B2_WindowStyle.x) * (1.0 - smoothstep(1.0, 1.6, d)));
                     col += edgeCol * rim * 1.4;
+                }
+                if (_DaughterWall < 0.5)
+                {
+                    [unroll] for (int j = 0; j < 2; j++)
+                    {
+                        float4 opening = _B2_BranchWindows[j];
+                        float ds = i.uv.x - opening.x;
+                        if (opening.w > 0.0 && abs(ds) < opening.z)
+                        {
+                            float da = frac(i.uv.y - opening.y + 0.5) - 0.5;
+                            float2 oval = float2(ds / opening.z, da / opening.w);
+                            clip(dot(oval, oval) - 1.0);
+                        }
+                    }
                 }
                 // atherosclerotic plaque: pale fibrous cap, yellow lipid core glowing through where the cap is thin
                 half pm = i.plq.x;

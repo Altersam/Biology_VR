@@ -1,8 +1,8 @@
-# Biology VR App — 0.26.0 · Biology VR (предпросмотр)
+# Biology VR App — 0.27.0 · Biology VR (предпросмотр)
 
 Учебная VR-игра о крови и сосудах для 8–9 классов. Рабочий проект — **bio_0.3**, Unity **6000.1.9f1**.
 
-[PICO APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.26.0/BiologyVR2_Pico4_v0.26.0.apk) · [Meta Quest APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.26.0/BiologyVR2_MetaQuest_v0.26.0.apk) · [Релиз v0.26.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.26.0) · [Прошлый релиз v0.25.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.25.0)
+[PICO APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.27.0/BiologyVR2_Pico4_v0.27.0.apk) · [Meta Quest APK](https://github.com/Altersam/Biology_VR_App/releases/download/v0.27.0/BiologyVR2_MetaQuest_v0.27.0.apk) · [Релиз v0.27.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.27.0) · [Прошлый релиз v0.26.0](https://github.com/Altersam/Biology_VR_App/releases/tag/v0.26.0)
 
 ## Biology VR — новая игра
 
@@ -10,13 +10,13 @@
 
 При запуске на PICO и Quest логотипы Финансового университета, Лицея и Cyber Hub появляются на чёрном фоне. [Посмотреть заставку](unity/BiologyVR/Assets/BiologyVR/BiologyVR2/Art/Branding/Launch.png)
 
-В главе «Очаг» сканер и BioTool стреляют по вирусам, которые выходят из фиолетовых клеток на стенке. Осевший вирус заражает здоровую клетку: сначала она зеленеет, затем становится новым фиолетовым источником. В трёх волнах 10, 20 и 50 целей. После второй волны подберите Y-образные антитела к свободным шипам и отсканируйте отмеченную клетку. Напротив очага эритроциты уходят в боковую артерию.
+В главе «Очаг» сначала отсканируйте фиолетовый вирус и пристыкуйте три Y-образных антитела к его шипам. Затем отражайте три волны по 10, 20 и 50 вирусов. Фиолетовому вирусу в крови нужны три попадания, а фиолетовой заражённой клетке на стенке — пять. Уцелевшие клетки могут выпустить дополнительные вирусы в последней волне.
 
-В версии 0.26.0 карточки и вопросы перехватывают нажатия, а пауза сохраняет их состояние. В «Первом контакте» карточка лихорадки появляется между волнами. Субтитры и общую громкость можно менять во время реплики. [Заметки к версии 0.26.0](unity/BiologyVR/RELEASE_0_26_0_BVR2_RU.md)
+На маршруте каждой из шести глав эритроциты сворачивают в боковые сосуды. В «Прорыве» этап удаления тромбов открывается, если при лечении возник лишний сгусток. [Заметки к версии 0.27.0](unity/BiologyVR/RELEASE_0_27_0_BVR2_RU.md)
 
-- Пакет `com.biologyvr.biologyvr2` обновляется поверх 0.25.0.
-- APK 0.26.0, код версии 27. Поддерживаются PICO 4 / 4 Enterprise и Meta Quest 2 / Pro / 3 / 3S. Обе сборки используют ARM64, IL2CPP и OpenXR.
-- [Отчёт о прохождении кампании, проверке управления, звука и Android-сборок](unity/BiologyVR/Assets/BiologyVR/BiologyVR2/Reports/CampaignPlaytest_0_26_0.json)
+- Пакет `com.biologyvr.biologyvr2` обновляется поверх 0.26.0.
+- APK 0.27.0, код версии 28. Поддерживаются PICO 4 / 4 Enterprise и Meta Quest 2 / Pro / 3 / 3S. Обе сборки используют ARM64, IL2CPP и OpenXR.
+- [Прохождение и проверка версии 0.27.0](unity/BiologyVR/Assets/BiologyVR/BiologyVR2/Reports/CampaignPlaytest_0_27_0.json)
 - Исходники: `unity/BiologyVR/Assets/BiologyVR/BiologyVR2/`, сцена `Scenes/BiologyVR2.unity` (меню `Biology VR 2/Build Scene`); скрипты озвучки и модели профессора — `unity/BiologyVR/Tools/`; описание — [BIOLOGY_VR2_RU.md](unity/BiologyVR/BIOLOGY_VR2_RU.md). Комната лаборатории (пакет SecVarLab) и ассет Sci-Fi Hologram Screen Shader в репозиторий не входят — без них билдер собирает простую лабораторию и доски без фона.
 
 **Управление (VR):** левый стик — плыть (в лаборатории — идти); правый стик — вверх/вниз и поворот; A/X — рывок; левый курок — сканер; правый курок — BioTool, B — сменить способность; хват — якорь; оба хвата — сузить/расширить сосуд; Menu или Y — пауза. В меню: луч из руки + курок, B — назад.

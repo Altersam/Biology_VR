@@ -36,7 +36,8 @@ namespace BiologyVR.V2
         public Bvr2VoiceBank voice;
         public AudioSource voiceSource;
 
-        struct Line { public string text; public Mood mood; public float seconds; public Bvr2VoiceBank.Line rec; }
+        struct Line { public string text; public Mood mood; public float seconds; public Bvr2VoiceBank.Line rec; public System.Func<bool> relevant; }
+        System.Func<bool> currentRelevance;
         readonly Queue<Line> queue = new Queue<Line>();
         Renderer[] renderers; MaterialPropertyBlock mpb;
         int bsSmile = -1, bsSurprised = -1, bsSerious = -1, bsSad = -1, bsAngry = -1, bsBlink = -1, bsSquint = -1, bsOpen = -1, bsRound = -1, bsWide = -1;
@@ -89,11 +90,14 @@ namespace BiologyVR.V2
 
         public void Appear(bool on) { revealTarget = on ? 1 : 0; }
 
-        public void Say(string text, Mood m = Mood.Neutral, float seconds = 0)
+        public void Say(string text, Mood m = Mood.Neutral, float seconds = 0) => SayWhile(text, m, null, seconds);
+
+        /// <summary>A contextual instruction expires if its subject disappears, including during playback.</summary>
+        public void SayWhile(string text, Mood m, System.Func<bool> whileRelevant, float seconds = 0)
         {
             var rec = voice ? voice.Find(text) : null;
             if (seconds <= 0) seconds = rec != null ? rec.clip.length + 0.35f : Mathf.Clamp(1.6f + text.Length * 0.052f, 2.5f, 9f);
-            queue.Enqueue(new Line { text = text, mood = m, seconds = seconds, rec = rec });
+            queue.Enqueue(new Line { text = text, mood = m, seconds = seconds, rec = rec, relevant = whileRelevant });
         }
 
         /// <summary>A short non-verbal reaction (face, head, a hand) on top of the current mood.</summary>
@@ -121,7 +125,14 @@ namespace BiologyVR.V2
             return Mathf.Clamp01(t / 0.12f) * Mathf.Clamp01((reactLen - t) / 0.45f);
         }
 
-        public void Interrupt() { queue.Clear(); speakUntil = 0; current = null; if (voiceSource) voiceSource.Stop(); hud?.ClearSubtitle(); }
+        void StopCurrentLine()
+        {
+            speakUntil = 0; current = null; CurrentLine = ""; currentRelevance = null;
+            if (voiceSource) voiceSource.Stop();
+            hud?.ClearSubtitle();
+        }
+
+        public void Interrupt() { queue.Clear(); StopCurrentLine(); }
         public void SetMood(Mood m) { mood = m; }
         public void Present(Vector3 point, float seconds, float side = -1, float sideOffset = 0f) { presentAt = point; presentUntil = Time.unscaledTime + seconds; presentSide = Mathf.Sign(side); presentOffset = sideOffset; }
         float presentSide = -1, presentOffset;
@@ -144,9 +155,14 @@ namespace BiologyVR.V2
             // pause menu: the line, the linger and gestures keep their remaining time
             if (Bvr2Pause.Active) { float p = Time.unscaledDeltaTime; speakUntil += p; lingerUntil += p; presentUntil += p; pointUntil += p; return; }
             float dt = Time.unscaledDeltaTime, now = Time.unscaledTime;
-            if (!Speaking && queue.Count > 0)
+            if (!Speaking) currentRelevance = null;
+            else if (currentRelevance != null && !currentRelevance()) StopCurrentLine();
+            while (!Speaking && queue.Count > 0)
             {
-                var l = queue.Dequeue(); CurrentLine = l.text; mood = l.mood; speakUntil = now + l.seconds; current = l.rec; lineStart = now; lineLen = Mathf.Max(0.5f, l.seconds);
+                var l = queue.Dequeue();
+                if (l.relevant != null && !l.relevant()) continue;
+                currentRelevance = l.relevant;
+                CurrentLine = l.text; mood = l.mood; speakUntil = now + l.seconds; current = l.rec; lineStart = now; lineLen = Mathf.Max(0.5f, l.seconds);
                 // the line's own feeling shows at its start (unless a reaction is already playing)
                 if (now - reactAt > reactLen)
                 {

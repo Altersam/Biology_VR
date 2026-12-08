@@ -42,6 +42,7 @@ namespace BiologyVR.V2
         /// <summary>How much the stray clots narrow the lumen (1 = free).</summary>
         public float StrayConductance { get { float k = 1f; foreach (var c in strays) if (c && c.gameObject.activeSelf) k *= 1f - 0.14f * c.Growth * (1f - c.Dissolve); return k; } }
         public event Action<Patch> OnSealed, OnTorn;
+        public event Action<Bvr2StrayClot> OnStrayCreated;
         public event Action OnFirstAdhesion;
         bool firstAdhesion; float healK; MaterialPropertyBlock mpb; Transform collagen;
         readonly List<LineRenderer> fibrin = new List<LineRenderer>();
@@ -318,6 +319,7 @@ namespace BiologyVR.V2
             int hint = -1; vessel.Locate(wallPoint, ref hint, out var radial);
             Vector3 inward = radial.sqrMagnitude > 0.001f ? -radial.normalized : Inward;
             c.Place(wallPoint, inward, size, fx, audioDirector);
+            OnStrayCreated?.Invoke(c);
             return c;
         }
 

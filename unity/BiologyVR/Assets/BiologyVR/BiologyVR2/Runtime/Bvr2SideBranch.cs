@@ -8,30 +8,42 @@ namespace BiologyVR.V2
     public sealed class Bvr2SideBranch : MonoBehaviour
     {
         public const int CellCount = 14;
+        public const int ScenicCellCount = 8;
         const int Rings = 22, Sides = 36;
         const float ApproachLength = 16f, BranchLength = 20f;
         public float MouthS { get; private set; }
+        public Vector4 Aperture { get; private set; } // centre s, turn, half-length, half-turn
+        public int StreamCount { get; private set; }
         public Vector3 Mouth => transform.position;
         public Vector3 OutletDirection { get; private set; }
         Vector3 along, across;
         Mesh lumen;
-        float travel;
+        float travel, size;
 
         public static Bvr2SideBranch Create(Transform parent, Bvr2Vessel vessel, Bvr2Environment env)
+            => Create(parent, vessel, new Vector4(env.windowS, env.windowAngle01, env.windowHalfLength, env.windowHalfAngle01), 1f, false);
+
+        public static Bvr2SideBranch Create(Transform parent, Bvr2Vessel vessel, Vector4 aperture, float size, bool scenic)
         {
-            var go = new GameObject("Side artery");
+            var go = new GameObject(scenic ? "Small side artery" : "Side artery");
             go.transform.SetParent(parent, true);
             var branch = go.AddComponent<Bvr2SideBranch>();
-            branch.MouthS = env.windowS;
-            float angle = env.windowAngle01 * 360f;
-            go.transform.position = vessel.SurfacePoint(env.windowS, angle);
-            branch.along = vessel.Tangent(env.windowS);
-            branch.OutletDirection = (branch.Mouth - vessel.Centre(env.windowS)).normalized;
+            branch.Aperture = aperture;
+            branch.size = size;
+            branch.StreamCount = scenic ? ScenicCellCount : CellCount;
+            branch.MouthS = aperture.x;
+            float angle = aperture.y * 360f;
+            go.transform.position = vessel.SurfacePoint(aperture.x, angle);
+            branch.along = vessel.Tangent(aperture.x);
+            branch.OutletDirection = (branch.Mouth - vessel.Centre(aperture.x)).normalized;
             branch.across = Vector3.Cross(branch.along, branch.OutletDirection).normalized;
-            branch.lumen = branch.BuildLumen(vessel, angle, env.windowHalfLength, env.windowHalfAngle01 * 360f);
+            branch.lumen = branch.BuildLumen(vessel, angle, aperture.z, aperture.w * 360f);
             go.AddComponent<MeshFilter>().sharedMesh = branch.lumen;
             var wall = go.AddComponent<MeshRenderer>();
             wall.sharedMaterial = vessel.GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            var properties = new MaterialPropertyBlock();
+            properties.SetFloat("_DaughterWall", 1f);
+            wall.SetPropertyBlock(properties);
             wall.shadowCastingMode = ShadowCastingMode.Off;
             wall.receiveShadows = false;
             return branch;
@@ -57,7 +69,7 @@ namespace BiologyVR.V2
                 float t = (float)r / Rings;
                 var axis = Tangent(t);
                 var narrow = Vector3.Cross(axis, across).normalized;
-                var centre = Centre(t);
+                var centre = Centre(t) * size;
                 float blend = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, t * 5.5f));
                 for (int side = 0; side <= Sides; side++)
                 {
@@ -67,12 +79,10 @@ namespace BiologyVR.V2
                     // The lip overlaps the elliptical cut on the actual curved (and pulsing) parent wall.
                     float ss = MouthS + 1.10f * halfLength * co;
                     var lip = vessel.SurfacePoint(ss, angle + 1.10f * halfAngle * si, 0.09f) - Mouth;
-                    float radius = Mathf.Lerp(1.40f, 1.04f, t);
+                    float radius = size * Mathf.Lerp(1.40f, 1.04f, t);
                     vertices[i] = centre + Vector3.Lerp(lip, radius * (narrow * co + across * si), blend);
                     centres.Add(Vector3.Lerp(vessel.Centre(ss) - Mouth, centre, blend));
-                    // A pulse period farther along the shader's coordinate (70 m) keeps the
-                    // daughter in phase but prevents the parent window from clipping its walls.
-                    uv[i] = new Vector2(70f + Mathf.Lerp(ss, MouthS + BranchLength * t, blend), turn);
+                    uv[i] = new Vector2(Mathf.Lerp(ss, MouthS + size * BranchLength * t, blend), turn);
                     if (side == Sides || r == Rings) continue;
                     triangles[ti++] = i; triangles[ti++] = i + 1; triangles[ti++] = i + stride;
                     triangles[ti++] = i + 1; triangles[ti++] = i + stride + 1; triangles[ti++] = i + stride;
@@ -95,7 +105,7 @@ namespace BiologyVR.V2
 
         public void Advance(float dt, float meanSpeed)
         {
-            travel = Mathf.Repeat(travel + dt * Mathf.Clamp(meanSpeed * 1.15f, 1.8f, 5f), ApproachLength + BranchLength);
+            travel = Mathf.Repeat(travel + dt * Mathf.Clamp(meanSpeed * 1.15f, 1.8f, 5f) / size, ApproachLength + BranchLength);
         }
 
         // A small part of the existing red-cell pool follows this streamline from upstream.
@@ -103,7 +113,7 @@ namespace BiologyVR.V2
         public Vector3 CellPosition(int index, float phase, out Vector3 tangent, out float scale)
         {
             const float length = ApproachLength + BranchLength;
-            float d = Mathf.Repeat(travel + length * index / CellCount, length);
+            float d = Mathf.Repeat(travel + length * index / StreamCount, length);
             float lane = phase * 2f * Mathf.PI;
             Vector3 offset;
             if (d < ApproachLength)
@@ -120,7 +130,7 @@ namespace BiologyVR.V2
             }
             scale = Mathf.SmoothStep(0, 1, Mathf.Min(d, length - d));
             Vector3 lateral = across * Mathf.Sin(lane) + Vector3.Cross(tangent, across) * Mathf.Cos(lane);
-            return Mouth + offset + lateral * (0.25f + 0.28f * phase);
+            return Mouth + size * (offset + lateral * (0.25f + 0.28f * phase));
         }
 
         void OnDestroy() { if (lumen) Destroy(lumen); }

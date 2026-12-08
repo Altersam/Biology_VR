@@ -28,7 +28,7 @@ namespace BiologyVR.V2
         struct Cell
         {
             public CellKind kind; public float s, r01, angle, speed, spin, spinSpeed, var, phase, highlight, morph;
-            public Vector3 axis, push; public bool hidden; public float hiddenUntil;
+            public Vector3 axis, push; public bool hidden, inSideVessel; public float hiddenUntil;
         }
         Cell[] cells; Vector3[] positions; Quaternion[] rotations;
         struct Mote { public float s, r01, angle, speed, size, hue; }
@@ -40,12 +40,14 @@ namespace BiologyVR.V2
         public int Count => cells == null ? 0 : cells.Length;
         public bool Running { get; private set; }
         public Bvr2SideBranch SideBranch { get; set; }
-        readonly float[] branchCellScales = new float[Bvr2SideBranch.CellCount];
+        internal readonly Bvr2SideBranch[] ScenicBranches = new Bvr2SideBranch[Bvr2ScenicBranches.Count];
+        readonly float[] branchCellScales = new float[Bvr2SideBranch.CellCount + Bvr2ScenicBranches.Count * Bvr2SideBranch.ScenicCellCount];
         public int Drawn { get; private set; }
         Vector3 focusPoint; float focusRadius, focusStrength = 6f;
         /// <summary>Cells drift out of a sphere (a hologram being shown) and out of the line of sight to it.</summary>
         public void SetFocus(Vector3 point, float radius, float strength = 6f) { focusPoint = point; focusRadius = radius; focusStrength = strength; }
         public void ClearFocus() { focusRadius = 0; }
+        internal bool NearStudy(Vector3 point) => focusRadius > 0 && (point - focusPoint).sqrMagnitude < (focusRadius + 3f) * (focusRadius + 3f);
 
         Vector3 sinkPoint; float sinkRadius, sinkStrength;
         /// <summary>A leak: cells near the point are dragged toward it and out of the vessel (then recycled).</summary>
@@ -97,6 +99,7 @@ namespace BiologyVR.V2
             viewerS = ViewerS();
             float mean = organism ? organism.MeanSpeed : 2.6f;
             if (SideBranch) SideBranch.Advance(dt, mean);
+            foreach (var arm in ScenicBranches) if (arm && arm.isActiveAndEnabled) arm.Advance(dt, mean);
             Vector3 viewPos = viewer ? viewer.position : Vector3.zero;
             for (int i = 0; i < cells.Length; i++)
             {
@@ -106,14 +109,23 @@ namespace BiologyVR.V2
                     if (c.hiddenUntil > 0 && Time.time > c.hiddenUntil) { var k = c.kind; c = NewCell(k, viewerS, false); }
                     continue;
                 }
-                if (SideBranch && i < Bvr2SideBranch.CellCount && c.kind == CellKind.RedCell)
+                if (i < branchCellScales.Length && c.kind == CellKind.RedCell)
                 {
-                    positions[i] = SideBranch.CellPosition(i, c.phase, out var direction, out branchCellScales[i]);
-                    c.s = SideBranch.MouthS;
-                    c.spin += dt * c.spinSpeed;
-                    rotations[i] = Quaternion.AngleAxis(c.spin, c.axis) * Quaternion.LookRotation(direction);
-                    c.highlight = Mathf.MoveTowards(c.highlight, 0, Time.deltaTime * 2.5f);
-                    continue;
+                    int slot = i - Bvr2SideBranch.CellCount;
+                    var arm = slot < 0 ? SideBranch : ScenicBranches[slot / Bvr2SideBranch.ScenicCellCount];
+                    if (arm && arm.isActiveAndEnabled)
+                    {
+                        int lane = slot < 0 ? i : slot % Bvr2SideBranch.ScenicCellCount;
+                        positions[i] = arm.CellPosition(lane, c.phase, out var direction, out branchCellScales[i]);
+                        c.inSideVessel = Vector3.Dot(positions[i] - arm.Mouth, arm.OutletDirection) > 0f;
+                        c.s = arm.MouthS;
+                        c.spin += dt * c.spinSpeed;
+                        rotations[i] = Quaternion.AngleAxis(c.spin, c.axis) * Quaternion.LookRotation(direction);
+                        c.highlight = Mathf.MoveTowards(c.highlight, 0, Time.deltaTime * 2.5f);
+                        continue;
+                    }
+                    branchCellScales[i] = 1f;
+                    c.inSideVessel = false;
                 }
                 float R = vessel.Radius(c.s);
                 float cellR = c.kind == CellKind.WhiteCell ? whiteSize : c.kind == CellKind.RedCell ? redSize * 0.5f : plateletSize;
@@ -210,7 +222,7 @@ namespace BiologyVR.V2
                 Vector3 to = positions[i] - cp; float sq = to.sqrMagnitude;
                 if (sq > dd || (Vector3.Dot(to, cf) < -2f && sq > 9f)) continue;
                 var data = new Vector4(cells[i].var, cells[i].highlight, cells[i].morph, cells[i].phase);
-                var cellScale = SideBranch && i < Bvr2SideBranch.CellCount && kind == CellKind.RedCell ? scale * branchCellScales[i] : scale;
+                var cellScale = i < branchCellScales.Length && kind == CellKind.RedCell ? scale * branchCellScales[i] : scale;
                 if (low && sq > ld) { if (nl < 1023) { batchLow[nl] = Matrix4x4.TRS(positions[i], rotations[i], cellScale); instLow[nl++] = data; } }
                 else if (n < 1023) { batch[n] = Matrix4x4.TRS(positions[i], rotations[i], cellScale); instData[n++] = data; }
             }
@@ -231,7 +243,7 @@ namespace BiologyVR.V2
             float coneTan = Mathf.Tan(coneDeg * Mathf.Deg2Rad);
             for (int i = 0; i < cells.Length; i++)
             {
-                if (cells[i].hidden) continue;
+                if (cells[i].hidden || cells[i].inSideVessel) continue;
                 if (onlyKind >= 0 && (int)cells[i].kind != onlyKind) continue;
                 Vector3 to = positions[i] - ray.origin; float along = Vector3.Dot(to, ray.direction);
                 if (along < 0.3f || along > maxDistance) continue;
